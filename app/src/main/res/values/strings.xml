@@ -128,6 +128,34 @@
     <string name="voice_type">Type it</string>
     <string name="voice_unavailable">Voice input is not available on this phone. Make sure the Google app is installed and enabled.</string>
 
+    <string name="water_section">💧 WATER REMINDER</string>
+    <string name="water_enable">Remind me to drink water</string>
+    <string name="water_every">Remind me every</string>
+    <string name="water_min">%1$d min</string>
+    <string name="water_custom">Custom minutes…</string>
+    <string name="water_custom_title">Minutes between reminders (1–240)</string>
+    <string name="water_custom_now">Every %1$d minutes (custom)</string>
+    <string name="water_from">From %1$s</string>
+    <string name="water_to">To %1$s</string>
+    <string name="water_hours_note">Reminders only ring between these times. Pick the same time for both to be reminded all day.</string>
+    <string name="water_voice">Speak the reminder out loud</string>
+    <string name="water_test">Test reminder now</string>
+    <string name="water_next">Next reminder: %1$s</string>
+    <string name="water_off">Water reminders are off</string>
+    <string name="water_today">Today: %1$d glasses</string>
+    <string name="water_title">💧 Time to drink water</string>
+    <string name="water_text">Tap OK after you drink. Today: %1$d glasses</string>
+    <string name="water_ok">OK, I drank water</string>
+    <string name="water_big">Time to drink water</string>
+    <string name="water_speech">Time to drink water. Please drink a glass of water now.</string>
+    <string name="water_back_hint">Tap OK after you drink water</string>
+    <string name="water_done">Well done! %1$d glasses today</string>
+    <string name="water_need_notif">Allow notifications so the water reminder can show</string>
+    <string name="water_card_on">💧 Water today: %1$d glasses · next %2$s</string>
+    <string name="water_card_off">💧 Water reminder is off. Tap to turn it on.</string>
+    <string name="water_channel">Water reminders</string>
+    <string name="water_bad_minutes">Enter a number from 1 to 240</string>
+
     <string-array name="motivation">
         <item>Keep Going! %1$s KG Is The Goal!</item>
         <item>Every Step Counts.</item>

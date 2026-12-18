@@ -1,6 +1,17 @@
 package com.mission90.tracker.ui
 
+import android.Manifest
+import android.app.AlarmManager
+import android.app.TimePickerDialog
+import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Build
+import android.provider.Settings
+import android.text.InputType
+import android.widget.EditText
+import android.widget.FrameLayout
+import android.widget.TextView
 import android.os.Bundle
 import android.widget.RadioGroup
 import android.widget.Toast
@@ -8,7 +19,10 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
+import androidx.core.content.ContextCompat
 import androidx.core.os.LocaleListCompat
+import com.google.android.material.chip.ChipGroup
+import com.google.android.material.materialswitch.MaterialSwitch
 import com.google.android.material.appbar.MaterialToolbar
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.textfield.TextInputEditText
@@ -18,8 +32,11 @@ import com.mission90.tracker.data.Backup
 import com.mission90.tracker.data.Prefs
 import com.mission90.tracker.data.Repo
 import com.mission90.tracker.util.Fmt
+import com.mission90.tracker.water.Water
 import com.mission90.tracker.widget.WidgetUpdater
+import java.time.Instant
 import java.time.LocalDate
+import java.time.ZoneId
 
 class SettingsActivity : AppCompatActivity() {
 
@@ -36,11 +53,23 @@ class SettingsActivity : AppCompatActivity() {
         if (uri != null) doImport(uri)
     }
 
+    private val notifPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (!granted) Toast.makeText(this, R.string.water_need_notif, Toast.LENGTH_LONG).show()
+    }
+
+    private val chipMinutes = mapOf(
+        R.id.chip_5 to 5, R.id.chip_10 to 10, R.id.chip_15 to 15, R.id.chip_20 to 20,
+        R.id.chip_30 to 30, R.id.chip_40 to 40, R.id.chip_60 to 60
+    )
+    private var updatingChips = false
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_settings)
 
         findViewById<MaterialToolbar>(R.id.toolbar).setNavigationOnClickListener { finish() }
+
+        setupWater()
 
         tilTarget = findViewById(R.id.til_target)
         etTarget = findViewById(R.id.et_target)
@@ -112,6 +141,127 @@ class SettingsActivity : AppCompatActivity() {
                     Toast.makeText(this, R.string.reset_done, Toast.LENGTH_SHORT).show()
                 }
                 .show()
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        refreshWater()
+    }
+
+    // ---------------- Water reminder ----------------
+
+    private fun setupWater() {
+        val sw = findViewById<MaterialSwitch>(R.id.sw_water)
+        sw.isChecked = Water.enabled(this)
+        sw.setOnCheckedChangeListener { _, on ->
+            Water.setEnabled(this, on)
+            if (on) askWaterPermissions()
+            Water.schedule(this)
+            refreshWater()
+        }
+
+        val cg = findViewById<ChipGroup>(R.id.cg_water)
+        cg.setOnCheckedStateChangeListener { _, ids ->
+            if (updatingChips) return@setOnCheckedStateChangeListener
+            val m = ids.firstOrNull()?.let { chipMinutes[it] } ?: return@setOnCheckedStateChangeListener
+            Water.setInterval(this, m)
+            Water.schedule(this)
+            refreshWater()
+        }
+
+        findViewById<MaterialButton>(R.id.btn_water_custom).setOnClickListener { askCustomMinutes() }
+
+        findViewById<MaterialButton>(R.id.btn_water_from).setOnClickListener {
+            pickTime(Water.startMin(this)) { Water.setStartMin(this, it) }
+        }
+        findViewById<MaterialButton>(R.id.btn_water_to).setOnClickListener {
+            pickTime(Water.endMin(this)) { Water.setEndMin(this, it) }
+        }
+
+        val swVoice = findViewById<MaterialSwitch>(R.id.sw_water_voice)
+        swVoice.isChecked = Water.voice(this)
+        swVoice.setOnCheckedChangeListener { _, on -> Water.setVoice(this, on) }
+
+        findViewById<MaterialButton>(R.id.btn_water_test).setOnClickListener {
+            askWaterPermissions()
+            Water.show(this)
+        }
+    }
+
+    private fun refreshWater() {
+        val minutes = Water.interval(this)
+        updatingChips = true
+        val cg = findViewById<ChipGroup>(R.id.cg_water)
+        val chipId = chipMinutes.entries.firstOrNull { it.value == minutes }?.key
+        if (chipId != null) cg.check(chipId) else cg.clearCheck()
+        updatingChips = false
+
+        findViewById<MaterialButton>(R.id.btn_water_custom).text =
+            if (chipId == null) getString(R.string.water_custom_now, minutes) else getString(R.string.water_custom)
+        findViewById<MaterialButton>(R.id.btn_water_from).text =
+            getString(R.string.water_from, Water.hhmm(Water.startMin(this)))
+        findViewById<MaterialButton>(R.id.btn_water_to).text =
+            getString(R.string.water_to, Water.hhmm(Water.endMin(this)))
+
+        val next = Water.nextAt(this)
+        findViewById<TextView>(R.id.tv_water_next).text = if (Water.enabled(this) && next > 0) {
+            val t = Instant.ofEpochMilli(next).atZone(ZoneId.systemDefault()).toLocalDateTime()
+            val day = if (t.toLocalDate() == LocalDate.now()) "" else " (" + Fmt.date(t.toLocalDate()) + ")"
+            getString(R.string.water_next, Water.hhmm(t.hour * 60 + t.minute) + day)
+        } else {
+            getString(R.string.water_off)
+        }
+        findViewById<TextView>(R.id.tv_water_today).text = getString(R.string.water_today, Water.glassesToday(this))
+    }
+
+    private fun pickTime(current: Int, save: (Int) -> Unit) {
+        TimePickerDialog(this, { _, h, m ->
+            save(h * 60 + m)
+            Water.schedule(this)
+            refreshWater()
+        }, current / 60, current % 60, true).show()
+    }
+
+    private fun askCustomMinutes() {
+        val input = EditText(this)
+        input.inputType = InputType.TYPE_CLASS_NUMBER
+        input.setText(Water.interval(this).toString())
+        val pad = (20 * resources.displayMetrics.density).toInt()
+        val box = FrameLayout(this)
+        box.setPadding(pad, pad / 2, pad, 0)
+        box.addView(input)
+        AlertDialog.Builder(this)
+            .setTitle(R.string.water_custom_title)
+            .setView(box)
+            .setNegativeButton(R.string.cancel, null)
+            .setPositiveButton(R.string.save) { _, _ ->
+                val v = Fmt.normalizeDigits(input.text.toString()).trim().toIntOrNull()
+                if (v == null || v < 1 || v > 240) {
+                    Toast.makeText(this, R.string.water_bad_minutes, Toast.LENGTH_LONG).show()
+                } else {
+                    Water.setInterval(this, v)
+                    Water.schedule(this)
+                    refreshWater()
+                }
+            }
+            .show()
+    }
+
+    private fun askWaterPermissions() {
+        if (Build.VERSION.SDK_INT >= 33 &&
+            ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) {
+            notifPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+        if (Build.VERSION.SDK_INT in 31..32) {
+            val am = getSystemService(AlarmManager::class.java)
+            if (am != null && !am.canScheduleExactAlarms()) {
+                try {
+                    startActivity(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:$packageName")))
+                } catch (e: Exception) {
+                }
+            }
         }
     }
 

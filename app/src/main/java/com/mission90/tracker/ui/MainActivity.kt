@@ -20,7 +20,10 @@ import com.mission90.tracker.data.Prefs
 import com.mission90.tracker.data.Repo
 import com.mission90.tracker.util.Fmt
 import com.mission90.tracker.widget.WidgetUpdater
+import com.mission90.tracker.water.Water
+import java.time.Instant
 import java.time.LocalDate
+import java.time.ZoneId
 
 class MainActivity : AppCompatActivity() {
 
@@ -76,11 +79,15 @@ class MainActivity : AppCompatActivity() {
         findViewById<MaterialButton>(R.id.btn_all_extra).setOnClickListener {
             startActivity(Intent(this, ExtraReadingsActivity::class.java))
         }
+        findViewById<View>(R.id.tv_water).setOnClickListener {
+            startActivity(Intent(this, SettingsActivity::class.java))
+        }
         findViewById<View>(R.id.motivation_box).setOnClickListener { showMotivation(motivationIndex + 1) }
     }
 
     override fun onResume() {
         super.onResume()
+        Water.ensureScheduled(this)
         render()
         WidgetUpdater.updateAll(this)
         handler.postDelayed(rotate, ROTATE_MS)
@@ -151,6 +158,14 @@ class MainActivity : AppCompatActivity() {
             extraContainer.addView(v)
         }
         findViewById<TextView>(R.id.tv_extra_empty).visibility = if (extras.isEmpty()) View.VISIBLE else View.GONE
+
+        val water = findViewById<TextView>(R.id.tv_water)
+        water.text = if (Water.enabled(this) && Water.nextAt(this) > 0) {
+            val t = Instant.ofEpochMilli(Water.nextAt(this)).atZone(ZoneId.systemDefault()).toLocalTime()
+            getString(R.string.water_card_on, Water.glassesToday(this), Water.hhmm(t.hour * 60 + t.minute))
+        } else {
+            getString(R.string.water_card_off)
+        }
 
         showMotivation(motivationIndex)
     }
