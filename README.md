@@ -15,7 +15,11 @@ Debug and release APKs use the same signing key and app id, so either one instal
 3. Find **Mission 90** and drag it to the Home Screen.
 4. Long-press the widget and drag its edges to resize. Small = key numbers; tall = full dashboard + history.
 
-Tap the widget to open the app. Tap **+** on the widget to add an official weight.
+Every size shows **current weight, lost and remaining**.
+- Tap the widget: opens the app on the full weight history (Back = dashboard).
+- Tap **🎤**: say your weight (e.g. "128.5", "128 point 5", "128 ونص"). The add screen opens with the weight filled in; tick the official box and tap Save.
+- Tap **+**: type a new weight.
+Voice uses the phone's Google speech service.
 If the widget does not refresh on Vivo: Settings > Battery > Background power consumption > Mission 90 > allow.
 
 ## Rules built in

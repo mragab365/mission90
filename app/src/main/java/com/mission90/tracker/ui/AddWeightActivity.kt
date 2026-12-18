@@ -2,15 +2,18 @@ package com.mission90.tracker.ui
 
 import android.app.DatePickerDialog
 import android.app.TimePickerDialog
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
+import android.speech.RecognizerIntent
 import android.text.format.DateFormat
 import android.view.View
 import android.widget.LinearLayout
 import android.widget.RadioGroup
 import android.widget.TextView
 import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.widget.doAfterTextChanged
@@ -23,6 +26,7 @@ import com.mission90.tracker.R
 import com.mission90.tracker.data.ExtraContext
 import com.mission90.tracker.data.Repo
 import com.mission90.tracker.util.Fmt
+import com.mission90.tracker.util.VoiceParse
 import com.mission90.tracker.widget.WidgetUpdater
 import java.time.LocalDate
 import java.time.LocalTime
@@ -34,14 +38,16 @@ class AddWeightActivity : AppCompatActivity() {
     companion object {
         private const val EXTRA_MODE = "mode"
         private const val EXTRA_ID = "id"
+        private const val EXTRA_VOICE = "voice"
         private const val MODE_OFFICIAL = "official"
         private const val MODE_EXTRA = "extra"
         private val TIME_FMT: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm")
 
-        fun officialIntent(ctx: Context, id: Long?): Intent =
-            Intent(ctx, AddWeightActivity::class.java).putExtra(EXTRA_MODE, MODE_OFFICIAL).also {
-                if (id != null) it.putExtra(EXTRA_ID, id)
-            }
+        fun officialIntent(ctx: Context, id: Long?, voice: Boolean = false): Intent =
+            Intent(ctx, AddWeightActivity::class.java)
+                .putExtra(EXTRA_MODE, MODE_OFFICIAL)
+                .putExtra(EXTRA_VOICE, voice)
+                .also { if (id != null) it.putExtra(EXTRA_ID, id) }
 
         fun extraIntent(ctx: Context, id: Long?): Intent =
             Intent(ctx, AddWeightActivity::class.java).putExtra(EXTRA_MODE, MODE_EXTRA).also {
@@ -69,6 +75,35 @@ class AddWeightActivity : AppCompatActivity() {
     private lateinit var tvDiff: TextView
     private lateinit var tvRulesTitle: TextView
     private lateinit var tvRules: TextView
+
+    private val speech = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { res ->
+        if (res.resultCode != RESULT_OK) return@registerForActivityResult
+        val heard = res.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS).orEmpty()
+        val w = heard.firstNotNullOfOrNull { VoiceParse.weight(it) }
+        if (w != null) {
+            etWeight.setText(Fmt.kg(w))
+            tilWeight.error = null
+            Toast.makeText(this, getString(R.string.voice_heard, Fmt.kg(w)), Toast.LENGTH_LONG).show()
+        } else {
+            AlertDialog.Builder(this)
+                .setMessage(getString(R.string.voice_not_understood, heard.firstOrNull() ?: ""))
+                .setPositiveButton(R.string.voice_try_again) { _, _ -> startVoice() }
+                .setNegativeButton(R.string.voice_type) { _, _ -> etWeight.requestFocus() }
+                .show()
+        }
+    }
+
+    private fun startVoice() {
+        val i = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+            .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+            .putExtra(RecognizerIntent.EXTRA_PROMPT, getString(R.string.voice_prompt))
+            .putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 5)
+        try {
+            speech.launch(i)
+        } catch (e: ActivityNotFoundException) {
+            Toast.makeText(this, R.string.voice_unavailable, Toast.LENGTH_LONG).show()
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -121,7 +156,11 @@ class AddWeightActivity : AppCompatActivity() {
         etWeight.doAfterTextChanged { updatePreview() }
         findViewById<MaterialButton>(R.id.btn_save).setOnClickListener { onSave() }
 
+        tilWeight.setEndIconOnClickListener { startVoice() }
+
         applyMode()
+
+        if (savedInstanceState == null && intent.getBooleanExtra(EXTRA_VOICE, false)) startVoice()
     }
 
     private fun applyMode() {

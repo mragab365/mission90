@@ -21,6 +21,7 @@ import com.mission90.tracker.data.Prefs
 import com.mission90.tracker.data.Repo
 import com.mission90.tracker.data.Stats
 import com.mission90.tracker.ui.AddWeightActivity
+import com.mission90.tracker.ui.HistoryActivity
 import com.mission90.tracker.ui.MainActivity
 import com.mission90.tracker.util.Fmt
 import java.time.LocalDate
@@ -50,8 +51,8 @@ object WidgetUpdater {
             RemoteViews(
                 mapOf(
                     SizeF(100f, 60f) to build(context, Size.SMALL, stats, history, theme),
-                    SizeF(200f, 140f) to build(context, Size.MEDIUM, stats, history, theme),
-                    SizeF(200f, 300f) to build(context, Size.LARGE, stats, history, theme)
+                    SizeF(180f, 150f) to build(context, Size.MEDIUM, stats, history, theme),
+                    SizeF(180f, 320f) to build(context, Size.LARGE, stats, history, theme)
                 )
             )
         } else {
@@ -59,8 +60,8 @@ object WidgetUpdater {
             val w = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 250)
             val h = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 180)
             val size = when {
-                w < 200 || h < 140 -> Size.SMALL
-                h >= 300 -> Size.LARGE
+                w < 180 || h < 150 -> Size.SMALL
+                h >= 320 -> Size.LARGE
                 else -> Size.MEDIUM
             }
             build(context, size, stats, history, theme)
@@ -77,21 +78,26 @@ object WidgetUpdater {
         val v = RemoteViews(ctx.packageName, layout)
 
         v.setInt(R.id.widget_root, "setBackgroundResource", backgroundFor(theme))
-        v.setTextViewText(
-            R.id.w_title,
-            ctx.getString(if (s.goalReached) R.string.widget_title_goal else R.string.widget_title)
-        )
-        v.setTextViewText(R.id.w_current, if (s.hasData) Fmt.kgUnit(ctx, s.currentCenti) else "—")
-        v.setTextViewText(R.id.w_pct, Fmt.pct(s.progress))
         v.setProgressBar(R.id.w_bar, 10000, Fmt.progressInt(s.progress), false)
 
-        if (size != Size.SMALL) {
-            v.setTextViewText(R.id.w_last_date, s.lastDate?.let { Fmt.date(it) } ?: "")
-            v.setTextViewText(R.id.w_start, ctx.getString(R.string.w_start, Fmt.kgUnit(ctx, s.startCenti)))
+        if (size == Size.SMALL) {
+            v.setTextViewText(R.id.w_current, if (s.hasData) Fmt.kgUnit(ctx, s.currentCenti) else "—")
             v.setTextViewText(R.id.w_lost, ctx.getString(R.string.w_lost, Fmt.kgUnit(ctx, s.lostCenti)))
-            v.setTextViewText(R.id.w_target, ctx.getString(R.string.w_target, Fmt.kgUnit(ctx, s.targetCenti)))
             v.setTextViewText(R.id.w_remaining, ctx.getString(R.string.w_remaining, Fmt.kgUnit(ctx, s.remainingCenti)))
-            v.setTextViewText(R.id.w_progress_label, ctx.getString(R.string.progress_to, Fmt.kg(s.targetCenti)))
+        } else {
+            v.setTextViewText(
+                R.id.w_title,
+                ctx.getString(if (s.goalReached) R.string.widget_title_goal else R.string.widget_title)
+            )
+            v.setTextViewText(R.id.w_current, if (s.hasData) Fmt.kg(s.currentCenti) else "—")
+            v.setTextViewText(R.id.w_lost, if (s.hasData) Fmt.kg(s.lostCenti) else "—")
+            v.setTextViewText(R.id.w_remaining, if (s.hasData) Fmt.kg(s.remainingCenti) else "—")
+            v.setTextViewText(
+                R.id.w_start_target,
+                ctx.getString(R.string.w_start_target, Fmt.kg(s.startCenti), Fmt.kg(s.targetCenti))
+            )
+            v.setTextViewText(R.id.w_last_date, s.lastDate?.let { ctx.getString(R.string.w_last, Fmt.date(it)) } ?: "")
+            v.setTextViewText(R.id.w_pct, Fmt.pct(s.progress))
             v.setTextViewText(R.id.w_motivation, motivation(ctx, s))
         }
 
@@ -108,8 +114,9 @@ object WidgetUpdater {
             }
         }
 
-        v.setOnClickPendingIntent(R.id.widget_root, openApp(ctx))
-        v.setOnClickPendingIntent(R.id.widget_add, addWeight(ctx))
+        v.setOnClickPendingIntent(R.id.widget_root, openHistory(ctx))
+        v.setOnClickPendingIntent(R.id.widget_add, addWeight(ctx, false))
+        v.setOnClickPendingIntent(R.id.widget_voice, addWeight(ctx, true))
         return v
     }
 
@@ -151,15 +158,23 @@ object WidgetUpdater {
         return String.format(raw, Fmt.kgShort(s.targetCenti)).uppercase()
     }
 
-    private fun openApp(ctx: Context): PendingIntent {
-        val i = Intent(ctx, MainActivity::class.java)
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
-        return PendingIntent.getActivity(ctx, 100, i, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+    /** Tap on the widget: open the app on the full history screen (Back goes to the dashboard). */
+    private fun openHistory(ctx: Context): PendingIntent {
+        val main = Intent(ctx, MainActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+        val history = Intent(ctx, HistoryActivity::class.java)
+        return PendingIntent.getActivities(
+            ctx, 100, arrayOf(main, history),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+        )
     }
 
-    private fun addWeight(ctx: Context): PendingIntent {
-        val i = AddWeightActivity.officialIntent(ctx, null)
+    private fun addWeight(ctx: Context, voice: Boolean): PendingIntent {
+        val i = AddWeightActivity.officialIntent(ctx, null, voice)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
-        return PendingIntent.getActivity(ctx, 101, i, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        return PendingIntent.getActivity(
+            ctx, if (voice) 102 else 101, i,
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+        )
     }
 }

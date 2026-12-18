@@ -114,6 +114,20 @@
     <string name="w_remaining">المتبقي: %1$s</string>
     <string name="w_history">سجل الوزن الرسمي</string>
 
+    <string name="w_lbl_current">الحالي كجم</string>
+    <string name="w_lbl_lost">نزلت كجم</string>
+    <string name="w_lbl_left">المتبقي كجم</string>
+    <string name="w_start_target">البداية %1$s ← الهدف %2$s كجم</string>
+    <string name="w_last">آخر وزن: %1$s</string>
+    <string name="voice_desc">إضافة الوزن بالصوت</string>
+    <string name="add_desc">إضافة وزن</string>
+    <string name="voice_prompt">قل وزنك، مثلًا 128.5</string>
+    <string name="voice_heard">سمعت %1$s كجم. راجعه وعلّم على المربع ثم اضغط حفظ.</string>
+    <string name="voice_not_understood">لم أجد وزنًا في: \"%1$s\"</string>
+    <string name="voice_try_again">حاول مرة أخرى</string>
+    <string name="voice_type">اكتبه</string>
+    <string name="voice_unavailable">الإدخال الصوتي غير متاح على هذا الهاتف. تأكد أن تطبيق Google مثبت ومفعّل.</string>
+
     <string-array name="motivation">
         <item>استمر! %1$s كجم هو الهدف!</item>
         <item>كل خطوة تفرق.</item>

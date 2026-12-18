@@ -49,6 +49,9 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
                 android:hint="@string/hint_weight"
+                app:endIconContentDescription="@string/voice_desc"
+                app:endIconDrawable="@drawable/ic_mic"
+                app:endIconMode="custom"
                 app:suffixText="KG">
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/et_weight"
