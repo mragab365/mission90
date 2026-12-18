@@ -1,0 +1,127 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/bg"
+    android:orientation="vertical">
+
+    <com.google.android.material.appbar.MaterialToolbar
+        android:id="@+id/toolbar"
+        android:layout_width="match_parent"
+        android:layout_height="?attr/actionBarSize"
+        android:background="@color/bg"
+        app:navigationIcon="?attr/homeAsUpIndicator"
+        app:title="@string/menu_settings" />
+
+    <androidx.core.widget.NestedScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="16dp">
+
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:background="@drawable/bg_card" android:orientation="vertical" android:padding="16dp">
+                <TextView style="@style/M90.Section" android:layout_width="wrap_content"
+                    android:layout_height="wrap_content" android:text="@string/target_section" />
+                <com.google.android.material.textfield.TextInputLayout
+                    android:id="@+id/til_target"
+                    style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:hint="@string/target_weight"
+                    app:suffixText="KG">
+                    <com.google.android.material.textfield.TextInputEditText
+                        android:id="@+id/et_target"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:inputType="numberDecimal"
+                        android:maxLength="7" />
+                </com.google.android.material.textfield.TextInputLayout>
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btn_save_target"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:text="@string/save_target" />
+            </LinearLayout>
+
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:background="@drawable/bg_card" android:orientation="vertical" android:padding="16dp">
+                <TextView style="@style/M90.Section" android:layout_width="wrap_content"
+                    android:layout_height="wrap_content" android:text="@string/widget_section" />
+                <RadioGroup android:id="@+id/rg_theme" android:layout_width="match_parent"
+                    android:layout_height="wrap_content" android:layout_marginTop="4dp">
+                    <com.google.android.material.radiobutton.MaterialRadioButton android:id="@+id/rb_theme_green"
+                        android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/theme_green" />
+                    <com.google.android.material.radiobutton.MaterialRadioButton android:id="@+id/rb_theme_charcoal"
+                        android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/theme_charcoal" />
+                    <com.google.android.material.radiobutton.MaterialRadioButton android:id="@+id/rb_theme_black"
+                        android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/theme_black" />
+                </RadioGroup>
+            </LinearLayout>
+
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:background="@drawable/bg_card" android:orientation="vertical" android:padding="16dp">
+                <TextView style="@style/M90.Section" android:layout_width="wrap_content"
+                    android:layout_height="wrap_content" android:text="@string/language_section" />
+                <RadioGroup android:id="@+id/rg_lang" android:layout_width="match_parent"
+                    android:layout_height="wrap_content" android:layout_marginTop="4dp">
+                    <com.google.android.material.radiobutton.MaterialRadioButton android:id="@+id/rb_lang_en"
+                        android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/lang_en" />
+                    <com.google.android.material.radiobutton.MaterialRadioButton android:id="@+id/rb_lang_ar"
+                        android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/lang_ar" />
+                    <com.google.android.material.radiobutton.MaterialRadioButton android:id="@+id/rb_lang_system"
+                        android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/lang_system" />
+                </RadioGroup>
+            </LinearLayout>
+
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:background="@drawable/bg_card" android:orientation="vertical" android:padding="16dp">
+                <TextView style="@style/M90.Section" android:layout_width="wrap_content"
+                    android:layout_height="wrap_content" android:text="@string/backup_section" />
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp" android:text="@string/backup_note"
+                    android:textColor="@color/text_secondary" android:textSize="13sp" />
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btn_export_json"
+                    style="@style/Widget.Material3.Button.OutlinedButton"
+                    android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp" android:text="@string/export_json" />
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btn_export_csv"
+                    style="@style/Widget.Material3.Button.OutlinedButton"
+                    android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:text="@string/export_csv" />
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btn_import_json"
+                    style="@style/Widget.Material3.Button.OutlinedButton"
+                    android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:text="@string/import_json" />
+            </LinearLayout>
+
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:background="@drawable/bg_card" android:orientation="vertical" android:padding="16dp">
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:letterSpacing="0.1" android:text="@string/reset_section"
+                    android:textColor="@color/gain_red" android:textSize="13sp" android:textStyle="bold" />
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btn_reset"
+                    style="@style/Widget.Material3.Button.OutlinedButton"
+                    android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp" android:text="@string/reset_button"
+                    android:textColor="@color/gain_red" />
+            </LinearLayout>
+        </LinearLayout>
+    </androidx.core.widget.NestedScrollView>
+</LinearLayout>

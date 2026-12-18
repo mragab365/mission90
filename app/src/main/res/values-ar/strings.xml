@@ -1,0 +1,126 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">مهمة 90</string>
+    <string name="app_title">🏆 مهمة 90</string>
+    <string name="journey">رحلة خسارة الوزن</string>
+    <string name="tagline">كل كيلو يقربني من هدفي.</string>
+    <string name="kg_format">%1$s كجم</string>
+
+    <string name="current_weight_label">الوزن الرسمي الحالي</string>
+    <string name="last_weighin">آخر وزن رسمي: %1$s</string>
+    <string name="no_data">لا يوجد وزن رسمي بعد</string>
+    <string name="starting_weight">وزن البداية</string>
+    <string name="total_lost">إجمالي النزول</string>
+    <string name="target_weight">الوزن المستهدف</string>
+    <string name="remaining">المتبقي</string>
+    <string name="progress_to">التقدم نحو %1$s كجم</string>
+    <string name="progress_detail">نزلت %1$s من %2$s كجم</string>
+    <string name="goal_achieved">🎉 تم تحقيق الهدف! وصلت إلى %1$s كجم.</string>
+    <string name="goal_short">🎉 المهمة اكتملت!</string>
+
+    <string name="add_official">إضافة وزن رسمي</string>
+    <string name="add_extra">إضافة قراءة إضافية</string>
+    <string name="official_history">سجل الوزن الرسمي</string>
+    <string name="col_weight">الوزن (كجم)</string>
+    <string name="col_date">التاريخ</string>
+    <string name="col_diff">الفرق</string>
+    <string name="latest">الأحدث</string>
+    <string name="view_all_history">عرض السجل كاملًا</string>
+    <string name="extra_readings">قراءات إضافية</string>
+    <string name="extra_note">القراءات الإضافية للمتابعة فقط. لا تغيّر الوزن الرسمي أو التقدم أو السجل.</string>
+    <string name="no_extra">لا توجد قراءات إضافية بعد</string>
+    <string name="view_all_extra">عرض كل القراءات الإضافية</string>
+    <string name="motivation_title">تحفيز اليوم</string>
+
+    <string name="menu_history">سجل الوزن</string>
+    <string name="menu_extra">القراءات الإضافية</string>
+    <string name="menu_settings">الإعدادات</string>
+
+    <string name="title_add_official">إضافة وزن رسمي</string>
+    <string name="title_edit_official">تعديل وزن رسمي</string>
+    <string name="title_add_extra">إضافة قراءة إضافية</string>
+    <string name="title_edit_extra">تعديل قراءة إضافية</string>
+    <string name="official_rules_title">شروط الوزن الرسمي</string>
+    <string name="official_rules">✓ بعد الاستيقاظ\n✓ بعد دخول الحمام\n✓ قبل الأكل أو الشرب\n✓ قبل الرياضة أو أي مجهود\nأي وقت مناسب حتى لو استيقظت متأخرًا.</string>
+    <string name="extra_rules_title">قراءة إضافية</string>
+    <string name="extra_rules">استخدمها للوزن بعد الرياضة أو المشي أو الأكل أو الشرب أو في أي وقت آخر. تُحفظ منفصلة ولا تؤثر على التقدم الرسمي.</string>
+    <string name="hint_weight">الوزن</string>
+    <string name="hint_date">التاريخ</string>
+    <string name="hint_time">الوقت</string>
+    <string name="hint_notes">ملاحظات (اختياري)</string>
+    <string name="when_label">متى وزنت نفسك؟</string>
+    <string name="ctx_after_exercise">بعد الرياضة</string>
+    <string name="ctx_after_walking">بعد المشي</string>
+    <string name="ctx_after_eating">بعد الأكل أو الشرب</string>
+    <string name="ctx_other">وقت آخر من اليوم</string>
+    <string name="confirm_official">أؤكد أن هذا الوزن استوفى كل شروط الوزن الرسمي</string>
+    <string name="save">حفظ</string>
+    <string name="cancel">إلغاء</string>
+    <string name="previous_official">آخر وزن رسمي: %1$s (%2$s)</string>
+    <string name="diff_preview">الفرق: %1$s</string>
+    <string name="first_entry">سيكون هذا أول وزن رسمي</string>
+    <string name="err_weight">أدخل وزنًا بين 30 و 400 كجم (رقمين عشريين كحد أقصى)</string>
+    <string name="err_future">لا يمكن أن يكون التاريخ في المستقبل</string>
+    <string name="not_confirmed_title">ليس وزنًا رسميًا؟</string>
+    <string name="not_confirmed_msg">الوزن الرسمي يكون بعد الاستيقاظ وبعد الحمام وقبل الأكل أو الشرب وقبل الرياضة. علّم على مربع التأكيد، أو احفظه كقراءة إضافية.</string>
+    <string name="switch_to_extra">حفظ كقراءة إضافية</string>
+    <string name="duplicate_title">يوجد وزن رسمي بالفعل</string>
+    <string name="duplicate_msg">يوجد وزن رسمي بتاريخ %1$s (%2$s). هل تريد استبداله؟</string>
+    <string name="replace">استبدال</string>
+    <string name="saved_official">تم الحفظ. الفرق عن السابق: %1$s</string>
+    <string name="saved_first">تم الحفظ كأول وزن رسمي</string>
+    <string name="saved_extra">تم حفظ القراءة الإضافية (لا تؤثر على التقدم)</string>
+    <string name="edit">تعديل</string>
+    <string name="delete">حذف</string>
+    <string name="delete_confirm">حذف هذه القراءة؟</string>
+    <string name="deleted">تم الحذف</string>
+
+    <string name="target_section">الوزن المستهدف</string>
+    <string name="save_target">حفظ الهدف</string>
+    <string name="target_saved">تم حفظ الهدف</string>
+    <string name="err_target">يجب أن يكون الهدف بين 30 كجم ووزن البداية</string>
+    <string name="widget_section">شكل الويدجت</string>
+    <string name="theme_green">أخضر داكن</string>
+    <string name="theme_charcoal">فحمي</string>
+    <string name="theme_black">أسود</string>
+    <string name="language_section">اللغة</string>
+    <string name="lang_system">لغة الهاتف</string>
+    <string name="lang_en">English</string>
+    <string name="lang_ar">العربية</string>
+    <string name="backup_section">النسخ الاحتياطي</string>
+    <string name="backup_note">بياناتك محفوظة على هذا الهاتف فقط. صدّر نسخة احتياطية قبل حذف التطبيق.</string>
+    <string name="export_json">تصدير نسخة احتياطية (JSON)</string>
+    <string name="export_csv">تصدير السجل (CSV)</string>
+    <string name="import_json">استيراد نسخة احتياطية</string>
+    <string name="exported">تم التصدير</string>
+    <string name="import_confirm_title">استيراد النسخة الاحتياطية؟</string>
+    <string name="import_confirm_msg">سيتم استبدال كل البيانات الحالية بـ %1$d قراءة رسمية و %2$d قراءة إضافية من الملف.</string>
+    <string name="imported">تم الاستيراد</string>
+    <string name="import_failed">فشل الاستيراد: %1$s</string>
+    <string name="reset_section">إعادة الضبط</string>
+    <string name="reset_button">مسح كل البيانات</string>
+    <string name="reset_confirm_title">مسح كل البيانات؟</string>
+    <string name="reset_confirm_msg">سيتم حذف كل القراءات واستعادة سجل مهمة 90 الأصلي وهدف 90.00 كجم. لا يمكن التراجع. صدّر نسخة احتياطية أولًا إذا احتجت.</string>
+    <string name="reset_done">تمت إعادة الضبط</string>
+    <string name="widget_theme_saved">تم تحديث الويدجت</string>
+
+    <string name="widget_description">تقدم مهمة 90 والإحصائيات وسجل الوزن</string>
+    <string name="widget_title">🏆 مهمة 90</string>
+    <string name="widget_title_goal">🎉 تم الوصول للهدف</string>
+    <string name="w_current_label">الوزن الحالي</string>
+    <string name="w_start">البداية: %1$s</string>
+    <string name="w_lost">نزلت: %1$s</string>
+    <string name="w_target">الهدف: %1$s</string>
+    <string name="w_remaining">المتبقي: %1$s</string>
+    <string name="w_history">سجل الوزن الرسمي</string>
+
+    <string-array name="motivation">
+        <item>استمر! %1$s كجم هو الهدف!</item>
+        <item>كل خطوة تفرق.</item>
+        <item>التقدم وليس الكمال.</item>
+        <item>خليك مستمر.</item>
+        <item>يوم أقرب إلى %1$s كجم.</item>
+        <item>خطوات صغيرة، نتائج كبيرة.</item>
+        <item>ثق في الطريق.</item>
+    </string-array>
+</resources>

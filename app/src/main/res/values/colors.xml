@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="bg">#0B1410</color>
+    <color name="card">#142019</color>
+    <color name="card2">#1B2B22</color>
+    <color name="stroke">#24382D</color>
+    <color name="green">#22C55E</color>
+    <color name="green_bright">#4ADE80</color>
+    <color name="green_dark">#14532D</color>
+    <color name="on_green">#04210F</color>
+    <color name="text_primary">#FFFFFF</color>
+    <color name="text_secondary">#9DB5A8</color>
+    <color name="gain_red">#F87171</color>
+    <color name="amber">#FBBF24</color>
+    <color name="track">#22332A</color>
+    <color name="ic_bg">#0B1410</color>
+</resources>
