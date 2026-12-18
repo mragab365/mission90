@@ -17,4 +17,37 @@ object Prefs {
 
     fun languageInitialized(ctx: Context): Boolean = sp(ctx).getBoolean("lang_init", false)
     fun setLanguageInitialized(ctx: Context) { sp(ctx).edit().putBoolean("lang_init", true).commit() }
+
+    /** What the home screen widget shows. */
+    data class WidgetOptions(
+        val header: Boolean,
+        val current: Boolean,
+        val lost: Boolean,
+        val remaining: Boolean,
+        val bar: Boolean,
+        val lastDate: Boolean,
+        val startTarget: Boolean,
+        val motivation: Boolean,
+        val history: Boolean
+    )
+
+    val WIDGET_DEFAULTS = linkedMapOf(
+        "header" to true, "current" to true, "lost" to true, "remaining" to true, "bar" to true,
+        "lastDate" to false, "startTarget" to false, "motivation" to true, "history" to false
+    )
+
+    fun widgetFlag(ctx: Context, key: String): Boolean = sp(ctx).getBoolean("w_$key", WIDGET_DEFAULTS[key] ?: true)
+    fun setWidgetFlag(ctx: Context, key: String, v: Boolean) { sp(ctx).edit().putBoolean("w_$key", v).commit() }
+
+    fun widgetOptions(ctx: Context) = WidgetOptions(
+        header = widgetFlag(ctx, "header"),
+        current = widgetFlag(ctx, "current"),
+        lost = widgetFlag(ctx, "lost"),
+        remaining = widgetFlag(ctx, "remaining"),
+        bar = widgetFlag(ctx, "bar"),
+        lastDate = widgetFlag(ctx, "lastDate"),
+        startTarget = widgetFlag(ctx, "startTarget"),
+        motivation = widgetFlag(ctx, "motivation"),
+        history = widgetFlag(ctx, "history")
+    )
 }

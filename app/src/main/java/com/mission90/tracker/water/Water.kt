@@ -22,9 +22,13 @@ import java.time.ZoneId
 
 object Water {
     const val CHANNEL = "water_reminder_v1"
+    const val STATUS_CHANNEL = "water_status_v1"
     const val NOTIF_ID = 9001
+    const val STATUS_ID = 9000
     const val ACTION_FIRE = "com.mission90.tracker.WATER_FIRE"
     const val ACTION_CONFIRM = "com.mission90.tracker.WATER_CONFIRM"
+    const val ACTION_REMIND = "com.mission90.tracker.WATER_REMIND"
+    const val ACTION_SYNC = "com.mission90.tracker.WATER_SYNC"
     val PRESETS = intArrayOf(5, 10, 15, 20, 30, 40, 60)
 
     private fun sp(ctx: Context): SharedPreferences =
@@ -60,6 +64,13 @@ object Water {
 
     fun ensureChannel(ctx: Context) {
         val nm = ctx.getSystemService(NotificationManager::class.java) ?: return
+        if (nm.getNotificationChannel(STATUS_CHANNEL) == null) {
+            val st = NotificationChannel(
+                STATUS_CHANNEL, ctx.getString(R.string.water_status_channel), NotificationManager.IMPORTANCE_LOW
+            )
+            st.setShowBadge(false)
+            nm.createNotificationChannel(st)
+        }
         if (nm.getNotificationChannel(CHANNEL) != null) return
         val ch = NotificationChannel(CHANNEL, ctx.getString(R.string.water_channel), NotificationManager.IMPORTANCE_HIGH)
         ch.setSound(
@@ -87,6 +98,7 @@ object Water {
         am.cancel(firePI(ctx))
         if (!enabled(ctx)) {
             sp(ctx).edit().putLong("next", 0L).commit()
+            syncService(ctx)
             return
         }
         val next = WaterTime.next(LocalDateTime.now(), interval(ctx), startMin(ctx), endMin(ctx))
@@ -105,20 +117,33 @@ object Water {
             am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, millis, firePI(ctx))
         }
         sp(ctx).edit().putLong("next", millis).commit()
+        syncService(ctx)
+    }
+
+    private fun startService(ctx: Context, action: String): Boolean = try {
+        ContextCompat.startForegroundService(ctx, Intent(ctx, WaterService::class.java).setAction(action))
+        true
+    } catch (e: Exception) {
+        false
+    }
+
+    /** Keep the background service running while reminders are on (vivo then keeps the app alive). */
+    fun syncService(ctx: Context) {
+        if (enabled(ctx) || pending(ctx)) startService(ctx, ACTION_SYNC)
+        else ctx.stopService(Intent(ctx, WaterService::class.java))
     }
 
     /** Make sure a reminder is planned (after app start, the planned time may already be in the past). */
     fun ensureScheduled(ctx: Context) {
-        if (enabled(ctx) && nextAt(ctx) < System.currentTimeMillis()) schedule(ctx)
+        if (!enabled(ctx)) return
+        if (nextAt(ctx) < System.currentTimeMillis()) schedule(ctx) else syncService(ctx)
     }
 
     /** Show the reminder now: speaking service + notification that stays until OK. */
     fun show(ctx: Context) {
         ensureChannel(ctx)
         setPending(ctx, true)
-        try {
-            ContextCompat.startForegroundService(ctx, Intent(ctx, WaterService::class.java))
-        } catch (e: Exception) {
+        if (!startService(ctx, ACTION_REMIND)) {
             // Phone refused to start the voice service: still show the reminder that stays until OK.
             try {
                 NotificationManagerCompat.from(ctx).notify(NOTIF_ID, buildNotification(ctx))
@@ -130,8 +155,33 @@ object Water {
     fun confirm(ctx: Context) {
         if (pending(ctx)) addGlass(ctx)
         setPending(ctx, false)
-        ctx.stopService(Intent(ctx, WaterService::class.java))
         NotificationManagerCompat.from(ctx).cancel(NOTIF_ID)
+        if (enabled(ctx)) startService(ctx, ACTION_CONFIRM)
+        else ctx.stopService(Intent(ctx, WaterService::class.java))
+    }
+
+    fun statusNotification(ctx: Context): Notification {
+        val open = PendingIntent.getActivity(
+            ctx, 204, Intent(ctx, SettingsActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+        )
+        val next = nextAt(ctx)
+        val text = if (enabled(ctx) && next > 0) {
+            val t = java.time.Instant.ofEpochMilli(next).atZone(ZoneId.systemDefault()).toLocalTime()
+            ctx.getString(R.string.water_status, hhmm(t.hour * 60 + t.minute), glassesToday(ctx))
+        } else {
+            ctx.getString(R.string.water_title)
+        }
+        return NotificationCompat.Builder(ctx, STATUS_CHANNEL)
+            .setSmallIcon(R.drawable.ic_water)
+            .setColor(ContextCompat.getColor(ctx, R.color.green))
+            .setContentTitle(text)
+            .setPriority(NotificationCompat.PRIORITY_LOW)
+            .setOngoing(true)
+            .setShowWhen(false)
+            .setOnlyAlertOnce(true)
+            .setContentIntent(open)
+            .build()
     }
 
     fun buildNotification(ctx: Context): Notification {

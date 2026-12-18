@@ -1,5 +1,6 @@
 package com.mission90.tracker.water
 
+import android.app.Notification
 import android.app.Service
 import android.content.Intent
 import android.content.pm.ServiceInfo
@@ -10,10 +11,14 @@ import android.os.IBinder
 import android.os.Looper
 import android.os.PowerManager
 import android.speech.tts.TextToSpeech
+import androidx.core.app.NotificationManagerCompat
 import com.mission90.tracker.R
 import java.util.Locale
 
-/** Keeps the water reminder on screen and speaks it until the user taps OK. */
+/**
+ * Runs all the time while water reminders are ON (quiet status notification), so vivo keeps the app alive.
+ * When a reminder is due it shows the reminder and speaks every 15 s until the user taps OK.
+ */
 class WaterService : Service(), TextToSpeech.OnInitListener {
 
     private var tts: TextToSpeech? = null
@@ -21,15 +26,15 @@ class WaterService : Service(), TextToSpeech.OnInitListener {
     private var speakPending = false
     private var text = EN_TEXT
     private var wakeLock: PowerManager.WakeLock? = null
+    private var reminding = false
     private val handler = Handler(Looper.getMainLooper())
 
     private val repeat = object : Runnable {
         override fun run() {
             if (!Water.pending(this@WaterService)) {
-                stopSelf()
+                stopReminding()
                 return
             }
-            // No limit: keep speaking until the user taps OK.
             speak()
             handler.postDelayed(this, REPEAT_MS)
         }
@@ -38,28 +43,53 @@ class WaterService : Service(), TextToSpeech.OnInitListener {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        // Restarted by Android after being killed, but the user already tapped OK: nothing to do.
-        if (intent == null && !Water.pending(this)) {
+        Water.ensureChannel(this)
+        goForeground(Water.statusNotification(this))
+
+        when (intent?.action) {
+            Water.ACTION_REMIND -> startReminding()
+            Water.ACTION_CONFIRM -> stopReminding()
+            else -> if (Water.pending(this) && !reminding) startReminding()
+        }
+
+        if (!Water.enabled(this) && !Water.pending(this)) {
             stopSelf()
             return START_NOT_STICKY
         }
-        Water.ensureChannel(this)
-        val n = Water.buildNotification(this)
+        return START_STICKY
+    }
+
+    private fun goForeground(n: Notification) {
         if (Build.VERSION.SDK_INT >= 34) {
-            startForeground(Water.NOTIF_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
+            startForeground(Water.STATUS_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
         } else {
-            startForeground(Water.NOTIF_ID, n)
+            startForeground(Water.STATUS_ID, n)
         }
+    }
+
+    private fun startReminding() {
+        reminding = true
         Water.setPending(this, true)
+        try {
+            NotificationManagerCompat.from(this).notify(Water.NOTIF_ID, Water.buildNotification(this))
+        } catch (e: SecurityException) {
+        }
         holdWakeLock()
         handler.removeCallbacks(repeat)
         speak()
         handler.postDelayed(repeat, REPEAT_MS)
-        // If Android kills the service, start it again so the reminder keeps talking.
-        return START_STICKY
     }
 
-    /** Keeps the CPU awake while the reminder is open, so repeats continue with the screen off. */
+    private fun stopReminding() {
+        reminding = false
+        handler.removeCallbacks(repeat)
+        tts?.stop()
+        wakeLock?.let { if (it.isHeld) it.release() }
+        wakeLock = null
+        NotificationManagerCompat.from(this).cancel(Water.NOTIF_ID)
+        if (!Water.enabled(this)) stopSelf()
+    }
+
     private fun holdWakeLock() {
         if (wakeLock?.isHeld == true) return
         val pm = getSystemService(PowerManager::class.java) ?: return
@@ -104,7 +134,7 @@ class WaterService : Service(), TextToSpeech.OnInitListener {
                 .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
                 .build()
         )
-        if (speakPending) {
+        if (speakPending && Water.pending(this)) {
             speakPending = false
             t.speak(text, TextToSpeech.QUEUE_FLUSH, null, "water")
         }

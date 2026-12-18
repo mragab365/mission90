@@ -7,6 +7,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
+import android.os.PowerManager
 import android.provider.Settings
 import android.text.InputType
 import android.widget.EditText
@@ -96,6 +97,21 @@ class SettingsActivity : AppCompatActivity() {
             )
             WidgetUpdater.updateAll(this)
             Toast.makeText(this, R.string.widget_theme_saved, Toast.LENGTH_SHORT).show()
+        }
+
+        // Widget content
+        val widgetSwitches = mapOf(
+            "header" to R.id.sw_w_header, "current" to R.id.sw_w_current, "lost" to R.id.sw_w_lost,
+            "remaining" to R.id.sw_w_remaining, "bar" to R.id.sw_w_bar, "motivation" to R.id.sw_w_motivation,
+            "lastDate" to R.id.sw_w_lastDate, "startTarget" to R.id.sw_w_startTarget, "history" to R.id.sw_w_history
+        )
+        for ((key, id) in widgetSwitches) {
+            val sw = findViewById<MaterialSwitch>(id)
+            sw.isChecked = Prefs.widgetFlag(this, key)
+            sw.setOnCheckedChangeListener { _, on ->
+                Prefs.setWidgetFlag(this, key, on)
+                WidgetUpdater.updateAll(this)
+            }
         }
 
         // Language
@@ -253,6 +269,15 @@ class SettingsActivity : AppCompatActivity() {
             ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
         ) {
             notifPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+        val pm = getSystemService(PowerManager::class.java)
+        if (pm != null && !pm.isIgnoringBatteryOptimizations(packageName)) {
+            try {
+                startActivity(
+                    Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:$packageName"))
+                )
+            } catch (e: Exception) {
+            }
         }
         if (Build.VERSION.SDK_INT in 31..32) {
             val am = getSystemService(AlarmManager::class.java)

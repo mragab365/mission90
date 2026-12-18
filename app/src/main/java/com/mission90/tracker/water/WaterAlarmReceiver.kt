@@ -9,8 +9,8 @@ class WaterAlarmReceiver : BroadcastReceiver() {
         when (intent.action) {
             Water.ACTION_FIRE -> {
                 if (!Water.enabled(context)) return
-                Water.schedule(context)   // plan the next one first
                 Water.show(context)
+                Water.schedule(context)   // plan the next one
             }
             Water.ACTION_CONFIRM -> Water.confirm(context)
             else -> Water.schedule(context) // phone restarted, time changed, app updated

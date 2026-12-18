@@ -163,7 +163,58 @@
                 android:layout_marginTop="12dp"
                 android:background="@drawable/bg_card" android:orientation="vertical" android:padding="16dp">
                 <TextView style="@style/M90.Section" android:layout_width="wrap_content"
-                    android:layout_height="wrap_content" android:text="@string/widget_section" />
+                    android:layout_height="wrap_content" android:text="@string/widget_content" />
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp" android:text="@string/wc_note"
+                    android:textColor="@color/text_secondary" android:textSize="13sp" />
+                <com.google.android.material.materialswitch.MaterialSwitch
+                    android:id="@+id/sw_w_header"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/wc_header" />
+                <com.google.android.material.materialswitch.MaterialSwitch
+                    android:id="@+id/sw_w_current"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/wc_current" />
+                <com.google.android.material.materialswitch.MaterialSwitch
+                    android:id="@+id/sw_w_lost"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/wc_lost" />
+                <com.google.android.material.materialswitch.MaterialSwitch
+                    android:id="@+id/sw_w_remaining"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/wc_remaining" />
+                <com.google.android.material.materialswitch.MaterialSwitch
+                    android:id="@+id/sw_w_bar"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/wc_bar" />
+                <com.google.android.material.materialswitch.MaterialSwitch
+                    android:id="@+id/sw_w_motivation"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/wc_motivation" />
+                <com.google.android.material.materialswitch.MaterialSwitch
+                    android:id="@+id/sw_w_lastDate"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/wc_last" />
+                <com.google.android.material.materialswitch.MaterialSwitch
+                    android:id="@+id/sw_w_startTarget"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/wc_start" />
+                <com.google.android.material.materialswitch.MaterialSwitch
+                    android:id="@+id/sw_w_history"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/wc_history" />
+                <TextView style="@style/M90.Section" android:layout_width="wrap_content"
+                    android:layout_height="wrap_content" android:layout_marginTop="16dp"
+                    android:text="@string/widget_section" />
                 <RadioGroup android:id="@+id/rg_theme" android:layout_width="match_parent"
                     android:layout_height="wrap_content" android:layout_marginTop="4dp">
                     <com.google.android.material.radiobutton.MaterialRadioButton android:id="@+id/rb_theme_green"

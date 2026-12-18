@@ -11,8 +11,8 @@ android {
         applicationId = "com.mission90.tracker"
         minSdk = 26
         targetSdk = 34
-        versionCode = 5
-        versionName = "1.2.1"
+        versionCode = 6
+        versionName = "1.3.0"
     }
 
     // One fixed key for every build, so a new APK can be installed over the old one

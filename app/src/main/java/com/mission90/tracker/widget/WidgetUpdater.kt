@@ -24,14 +24,15 @@ import com.mission90.tracker.ui.AddWeightActivity
 import com.mission90.tracker.ui.HistoryActivity
 import com.mission90.tracker.ui.MainActivity
 import com.mission90.tracker.util.Fmt
-import java.time.LocalDate
-import java.time.LocalTime
 
 object WidgetUpdater {
 
     private enum class Size { SMALL, MEDIUM, LARGE }
 
     private val HIST_IDS = intArrayOf(R.id.w_h1, R.id.w_h2, R.id.w_h3, R.id.w_h4, R.id.w_h5, R.id.w_h6)
+    private val MSG_IDS = intArrayOf(
+        R.id.w_m1, R.id.w_m2, R.id.w_m3, R.id.w_m4, R.id.w_m5, R.id.w_m6, R.id.w_m7, R.id.w_m8
+    )
 
     /** Refresh every Mission 90 widget on the home screen. */
     fun updateAll(context: Context) {
@@ -69,7 +70,10 @@ object WidgetUpdater {
         mgr.updateAppWidget(id, views)
     }
 
+    private fun vis(show: Boolean) = if (show) View.VISIBLE else View.GONE
+
     private fun build(ctx: Context, size: Size, s: Stats, history: List<HistoryRow>, theme: String): RemoteViews {
+        val o = Prefs.widgetOptions(ctx)
         val layout = when (size) {
             Size.SMALL -> R.layout.widget_small
             Size.MEDIUM -> R.layout.widget_medium
@@ -79,33 +83,56 @@ object WidgetUpdater {
 
         v.setInt(R.id.widget_root, "setBackgroundResource", backgroundFor(theme))
         v.setProgressBar(R.id.w_bar, 10000, Fmt.progressInt(s.progress), false)
+        v.setViewVisibility(R.id.w_bar, vis(o.bar))
 
         if (size == Size.SMALL) {
             v.setTextViewText(R.id.w_current, if (s.hasData) Fmt.kgUnit(ctx, s.currentCenti) else "—")
             v.setTextViewText(R.id.w_lost, ctx.getString(R.string.w_lost, Fmt.kgUnit(ctx, s.lostCenti)))
             v.setTextViewText(R.id.w_remaining, ctx.getString(R.string.w_remaining, Fmt.kgUnit(ctx, s.remainingCenti)))
+            v.setViewVisibility(R.id.w_current, if (o.current) View.VISIBLE else View.INVISIBLE)
+            v.setViewVisibility(R.id.w_lost, vis(o.lost))
+            v.setViewVisibility(R.id.w_remaining, vis(o.remaining))
+            v.setViewVisibility(R.id.widget_voice, vis(o.header))
+            v.setViewVisibility(R.id.widget_add, vis(o.header))
         } else {
+            v.setViewVisibility(R.id.w_header, vis(o.header))
             v.setTextViewText(
                 R.id.w_title,
                 ctx.getString(if (s.goalReached) R.string.widget_title_goal else R.string.widget_title)
             )
+
             v.setTextViewText(R.id.w_current, if (s.hasData) Fmt.kg(s.currentCenti) else "—")
             v.setTextViewText(R.id.w_lost, if (s.hasData) Fmt.kg(s.lostCenti) else "—")
             v.setTextViewText(R.id.w_remaining, if (s.hasData) Fmt.kg(s.remainingCenti) else "—")
+            v.setViewVisibility(R.id.tile_current, vis(o.current))
+            v.setViewVisibility(R.id.tile_lost, vis(o.lost))
+            v.setViewVisibility(R.id.tile_left, vis(o.remaining))
+            v.setViewVisibility(R.id.w_tiles, vis(o.current || o.lost || o.remaining))
+
             v.setTextViewText(
                 R.id.w_start_target,
                 ctx.getString(R.string.w_start_target, Fmt.kg(s.startCenti), Fmt.kg(s.targetCenti))
             )
+            v.setViewVisibility(R.id.w_start_target, vis(o.startTarget))
+
             v.setTextViewText(R.id.w_last_date, s.lastDate?.let { ctx.getString(R.string.w_last, Fmt.date(it)) } ?: "")
             v.setTextViewText(R.id.w_pct, Fmt.pct(s.progress))
-            v.setTextViewText(R.id.w_motivation, motivation(ctx, s))
+            v.setViewVisibility(R.id.w_last_date, if (o.lastDate) View.VISIBLE else View.INVISIBLE)
+            v.setViewVisibility(R.id.w_pct, vis(o.bar))
+            v.setViewVisibility(R.id.w_info, vis(o.lastDate || o.bar))
+
+            // Motivation: messages in random order, the widget flips to the next one every few seconds.
+            val msgs = motivations(ctx, s)
+            for (i in MSG_IDS.indices) v.setTextViewText(MSG_IDS[i], msgs[i % msgs.size])
+            v.setViewVisibility(R.id.w_flipper, vis(o.motivation))
         }
 
         if (size == Size.LARGE) {
+            v.setViewVisibility(R.id.w_hist_title, vis(o.history))
             val rows = history.takeLast(HIST_IDS.size)
             for (i in HIST_IDS.indices) {
                 val rid = HIST_IDS[i]
-                if (i < rows.size) {
+                if (o.history && i < rows.size) {
                     v.setViewVisibility(rid, View.VISIBLE)
                     v.setTextViewText(rid, historyLine(ctx, rows[i]))
                 } else {
@@ -118,6 +145,14 @@ object WidgetUpdater {
         v.setOnClickPendingIntent(R.id.widget_add, addWeight(ctx, false))
         v.setOnClickPendingIntent(R.id.widget_voice, addWeight(ctx, true))
         return v
+    }
+
+    private fun motivations(ctx: Context, s: Stats): List<String> {
+        if (s.goalReached) return listOf(ctx.getString(R.string.goal_short))
+        val target = Fmt.kgShort(s.targetCenti)
+        return ctx.resources.getStringArray(R.array.motivation)
+            .map { String.format(it, target).uppercase() }
+            .shuffled()
     }
 
     private fun backgroundFor(theme: String): Int = when (theme) {
@@ -148,14 +183,6 @@ object WidgetUpdater {
             )
         }
         return sb
-    }
-
-    private fun motivation(ctx: Context, s: Stats): String {
-        if (s.goalReached) return ctx.getString(R.string.goal_short)
-        val msgs = ctx.resources.getStringArray(R.array.motivation)
-        val slot = LocalDate.now().toEpochDay() * 4 + LocalTime.now().hour / 6
-        val raw = msgs[(slot % msgs.size).toInt()]
-        return String.format(raw, Fmt.kgShort(s.targetCenti)).uppercase()
     }
 
     /** Tap on the widget: open the app on the full history screen (Back goes to the dashboard). */

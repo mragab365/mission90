@@ -156,6 +156,20 @@
     <string name="water_channel">Water reminders</string>
     <string name="water_bad_minutes">Enter a number from 1 to 240</string>
 
+    <string name="water_status">💧 Water reminder ON · next %1$s · today %2$d glasses</string>
+    <string name="water_status_channel">Water reminder running</string>
+    <string name="widget_content">WIDGET CONTENT</string>
+    <string name="wc_note">Choose what the home screen widget shows.</string>
+    <string name="wc_header">Title and 🎤 / ➕ buttons</string>
+    <string name="wc_current">Current weight</string>
+    <string name="wc_lost">Total lost</string>
+    <string name="wc_remaining">Remaining</string>
+    <string name="wc_bar">Progress bar and %</string>
+    <string name="wc_last">Last weigh-in date</string>
+    <string name="wc_start">Start → target line</string>
+    <string name="wc_motivation">Motivation messages (change every few seconds)</string>
+    <string name="wc_history">Weight history (tall widget)</string>
+
     <string-array name="motivation">
         <item>Keep Going! %1$s KG Is The Goal!</item>
         <item>Every Step Counts.</item>
@@ -164,5 +178,12 @@
         <item>One Day Closer to %1$s KG.</item>
         <item>Small Steps, Big Results.</item>
         <item>Trust The Process.</item>
+        <item>Drink Water, Stay Strong.</item>
+        <item>You Are Stronger Than Your Cravings.</item>
+        <item>Discipline Beats Motivation.</item>
+        <item>Every Kilo Counts.</item>
+        <item>Believe In Yourself.</item>
+        <item>Health Is The Real Wealth.</item>
+        <item>Today Is Another Step To %1$s KG.</item>
     </string-array>
 </resources>

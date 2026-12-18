@@ -156,6 +156,20 @@
     <string name="water_channel">تذكير الماء</string>
     <string name="water_bad_minutes">أدخل رقمًا من 1 إلى 240</string>
 
+    <string name="water_status">💧 تذكير الماء يعمل · التالي %1$s · اليوم %2$d أكواب</string>
+    <string name="water_status_channel">تذكير الماء يعمل</string>
+    <string name="widget_content">محتوى الويدجت</string>
+    <string name="wc_note">اختر ما يظهر في ويدجت الشاشة الرئيسية.</string>
+    <string name="wc_header">العنوان وأزرار 🎤 / ➕</string>
+    <string name="wc_current">الوزن الحالي</string>
+    <string name="wc_lost">إجمالي النزول</string>
+    <string name="wc_remaining">المتبقي</string>
+    <string name="wc_bar">شريط التقدم والنسبة</string>
+    <string name="wc_last">تاريخ آخر وزن</string>
+    <string name="wc_start">سطر البداية ← الهدف</string>
+    <string name="wc_motivation">رسائل التحفيز (تتغير كل بضع ثوانٍ)</string>
+    <string name="wc_history">سجل الوزن (ويدجت طويل)</string>
+
     <string-array name="motivation">
         <item>استمر! %1$s كجم هو الهدف!</item>
         <item>كل خطوة تفرق.</item>
@@ -164,5 +178,12 @@
         <item>يوم أقرب إلى %1$s كجم.</item>
         <item>خطوات صغيرة، نتائج كبيرة.</item>
         <item>ثق في الطريق.</item>
+        <item>اشرب ماء وخليك قوي.</item>
+        <item>أنت أقوى من رغباتك.</item>
+        <item>الالتزام أهم من الحماس.</item>
+        <item>كل كيلو له قيمة.</item>
+        <item>آمن بنفسك.</item>
+        <item>الصحة هي الثروة الحقيقية.</item>
+        <item>اليوم خطوة جديدة نحو %1$s كجم.</item>
     </string-array>
 </resources>
