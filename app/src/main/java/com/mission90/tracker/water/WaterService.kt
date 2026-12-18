@@ -8,6 +8,7 @@ import android.os.Build
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
+import android.os.PowerManager
 import android.speech.tts.TextToSpeech
 import com.mission90.tracker.R
 import java.util.Locale
@@ -19,7 +20,7 @@ class WaterService : Service(), TextToSpeech.OnInitListener {
     private var ttsReady = false
     private var speakPending = false
     private var text = EN_TEXT
-    private var repeats = 0
+    private var wakeLock: PowerManager.WakeLock? = null
     private val handler = Handler(Looper.getMainLooper())
 
     private val repeat = object : Runnable {
@@ -28,17 +29,20 @@ class WaterService : Service(), TextToSpeech.OnInitListener {
                 stopSelf()
                 return
             }
-            if (repeats < MAX_REPEATS) {
-                repeats++
-                speak()
-                handler.postDelayed(this, REPEAT_MS)
-            }
+            // No limit: keep speaking until the user taps OK.
+            speak()
+            handler.postDelayed(this, REPEAT_MS)
         }
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        // Restarted by Android after being killed, but the user already tapped OK: nothing to do.
+        if (intent == null && !Water.pending(this)) {
+            stopSelf()
+            return START_NOT_STICKY
+        }
         Water.ensureChannel(this)
         val n = Water.buildNotification(this)
         if (Build.VERSION.SDK_INT >= 34) {
@@ -47,11 +51,22 @@ class WaterService : Service(), TextToSpeech.OnInitListener {
             startForeground(Water.NOTIF_ID, n)
         }
         Water.setPending(this, true)
-        repeats = 0
+        holdWakeLock()
         handler.removeCallbacks(repeat)
         speak()
         handler.postDelayed(repeat, REPEAT_MS)
-        return START_NOT_STICKY
+        // If Android kills the service, start it again so the reminder keeps talking.
+        return START_STICKY
+    }
+
+    /** Keeps the CPU awake while the reminder is open, so repeats continue with the screen off. */
+    private fun holdWakeLock() {
+        if (wakeLock?.isHeld == true) return
+        val pm = getSystemService(PowerManager::class.java) ?: return
+        wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "Mission90:water").apply {
+            setReferenceCounted(false)
+            acquire(WAKE_MAX_MS)
+        }
     }
 
     private fun speak() {
@@ -97,6 +112,8 @@ class WaterService : Service(), TextToSpeech.OnInitListener {
 
     override fun onDestroy() {
         handler.removeCallbacks(repeat)
+        wakeLock?.let { if (it.isHeld) it.release() }
+        wakeLock = null
         tts?.stop()
         tts?.shutdown()
         tts = null
@@ -106,7 +123,7 @@ class WaterService : Service(), TextToSpeech.OnInitListener {
 
     companion object {
         private const val EN_TEXT = "Time to drink water. Please drink a glass of water now."
-        private const val REPEAT_MS = 60_000L
-        private const val MAX_REPEATS = 10
+        private const val REPEAT_MS = 15_000L
+        private const val WAKE_MAX_MS = 4 * 60 * 60 * 1000L
     }
 }
