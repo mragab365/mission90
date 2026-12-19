@@ -129,6 +129,11 @@ class WaterService : Service(), TextToSpeech.OnInitListener {
 
         when (intent?.action) {
             Water.ACTION_FIRE -> Water.handleDue(this, "alarm")
+            Water.ACTION_HEARTBEAT -> {
+                Water.handleDue(this, "heartbeat")
+                val due = Water.nextAt(this)
+                if (Water.enabled(this) && due > 0) Water.arm(this, due)
+            }
             Water.ACTION_REMIND -> startReminding()
             Water.ACTION_CONFIRM -> stopReminding()
             null -> {
@@ -140,6 +145,7 @@ class WaterService : Service(), TextToSpeech.OnInitListener {
             else -> if (Water.pending(this) && !reminding) startReminding()
         }
         updateKeepAlive()
+        Water.armHeartbeat(this)
         handler.removeCallbacks(watchdog)
         handler.postDelayed(watchdog, WATCHDOG_MS)
 

@@ -29,10 +29,13 @@ object Water {
     const val ACTION_CONFIRM = "com.mission90.tracker.WATER_CONFIRM"
     const val ACTION_REMIND = "com.mission90.tracker.WATER_REMIND"
     const val ACTION_SYNC = "com.mission90.tracker.WATER_SYNC"
+    const val ACTION_HEARTBEAT = "com.mission90.tracker.WATER_HEARTBEAT"
     val PRESETS = intArrayOf(5, 10, 15, 20, 30, 40, 60)
     private const val BACKUP_DELAY_MS = 60_000L
     private const val EARLY_MS = 5_000L
     private const val SAFETY_GRACE_MS = 45_000L
+    /** Wake the app at least this often, so phone deep sleep can never stop a long reminder. */
+    private const val HEARTBEAT_MS = 9 * 60_000L
     private const val MAX_LATE_MIN = 120L
 
     private fun sp(ctx: Context): SharedPreferences =
@@ -140,9 +143,36 @@ object Water {
         }
     }
 
+    private fun heartbeatPI(ctx: Context): PendingIntent =
+        PendingIntent.getForegroundService(
+            ctx, 206,
+            Intent(ctx, WaterService::class.java).setAction(ACTION_HEARTBEAT),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+        )
+
+    /** Next wake-up in 9 minutes (replaces the previous one). */
+    fun armHeartbeat(ctx: Context) {
+        val am = ctx.getSystemService(AlarmManager::class.java) ?: return
+        if (!enabled(ctx)) {
+            am.cancel(heartbeatPI(ctx))
+            return
+        }
+        val at = System.currentTimeMillis() + HEARTBEAT_MS
+        try {
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || am.canScheduleExactAlarms()) {
+                am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, heartbeatPI(ctx))
+            } else {
+                am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, heartbeatPI(ctx))
+            }
+        } catch (e: SecurityException) {
+            am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, heartbeatPI(ctx))
+        }
+    }
+
     private fun cancelAlarms(ctx: Context) {
         val am = ctx.getSystemService(AlarmManager::class.java) ?: return
         am.cancel(firePI(ctx))
+        am.cancel(heartbeatPI(ctx))
         am.cancel(backupPI(ctx))
         am.cancel(legacyPI(ctx))
     }
@@ -159,6 +189,7 @@ object Water {
         val millis = next.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
         sp(ctx).edit().putLong("next", millis).commit()
         arm(ctx, millis)
+        armHeartbeat(ctx)
         log(ctx, "Planned " + clock(millis) + " (every " + interval(ctx) + " min)")
         syncService(ctx)
     }
@@ -179,7 +210,7 @@ object Water {
         // clearly late, so the real alarm always gets the first chance.
         val earliest = when (source) {
             "alarm", "backup alarm" -> due - EARLY_MS
-            "app open", "timer" -> due
+            "app open", "timer", "heartbeat" -> due
             else -> due + SAFETY_GRACE_MS
         }
         if (now < earliest) return   // not time yet (or already handled)

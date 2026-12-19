@@ -92,9 +92,9 @@ run_case() {   # $1 = name, $2 = minutes, $3 = kill process (yes/no)
   wake_up
 }
 
-run_case "A" 10 yes
 run_case "B" 13 no
 run_case "D" 7 freeze
+run_case "E" 25 yes
 
 say ""
 say "===== C: what a FORCE STOP does (vivo 'clean all' can do this) ====="
