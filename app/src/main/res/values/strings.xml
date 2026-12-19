@@ -308,6 +308,15 @@
     <string name="launcher_149">Mission 149</string>
     <string name="launcher_150">Mission 150</string>
 
+    <string name="voice_lang_section">VOICE INPUT LANGUAGE (🎤)</string>
+    <string name="voice_lang_both">Arabic + English</string>
+
+    <string name="health_notif">Notifications allowed</string>
+    <string name="health_battery">Battery optimization off for this app</string>
+    <string name="health_restricted">Background use not restricted</string>
+    <string name="health_exact">Exact alarms allowed</string>
+    <string name="health_vivo">vivo only (can\'t be checked by the app): Autostart ON, High background power use ALLOWED, app LOCKED in recent apps</string>
+
     <string-array name="motivation">
         <item>Keep Going! %1$s KG Is The Goal!</item>
         <item>Every Step Counts.</item>

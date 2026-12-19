@@ -57,6 +57,18 @@ class WaterService : Service(), TextToSpeech.OnInitListener {
 
     override fun onBind(intent: Intent?): IBinder? = null
 
+    override fun onCreate() {
+        super.onCreate()
+        Water.log(this, "Service started")
+    }
+
+    /** User swiped the app away in recent apps: keep the alarms set. */
+    override fun onTaskRemoved(rootIntent: Intent?) {
+        Water.log(this, "App swiped from recents")
+        if (Water.enabled(this) && Water.nextAt(this) > 0) Water.arm(this, Water.nextAt(this))
+        super.onTaskRemoved(rootIntent)
+    }
+
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         Water.ensureChannel(this)
         goForeground(Water.statusNotification(this))
@@ -165,6 +177,7 @@ class WaterService : Service(), TextToSpeech.OnInitListener {
     }
 
     override fun onDestroy() {
+        if (Water.enabled(this)) Water.log(this, "Service stopped")
         handler.removeCallbacks(repeat)
         handler.removeCallbacks(watchdog)
         wakeLock?.let { if (it.isHeld) it.release() }

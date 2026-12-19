@@ -19,6 +19,10 @@ object Prefs {
     fun widgetLang(ctx: Context): String = sp(ctx).getString("widget_lang", "app") ?: "app"
     fun setWidgetLang(ctx: Context, v: String) { sp(ctx).edit().putString("widget_lang", v).commit() }
 
+    /** Voice input language: "both" (Arabic + English), "ar", "en" or "phone" */
+    fun voiceLang(ctx: Context): String = sp(ctx).getString("voice_lang", "both") ?: "both"
+    fun setVoiceLang(ctx: Context, v: String) { sp(ctx).edit().putString("voice_lang", v).commit() }
+
     fun languageInitialized(ctx: Context): Boolean = sp(ctx).getBoolean("lang_init", false)
     fun setLanguageInitialized(ctx: Context) { sp(ctx).edit().putBoolean("lang_init", true).commit() }
 

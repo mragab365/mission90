@@ -163,6 +163,14 @@
                     android:backgroundTint="#38BDF8"
                     android:text="@string/water_test"
                     android:textColor="#04202E" />
+                <TextView
+                    android:id="@+id/tv_water_health"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:lineSpacingExtra="3dp"
+                    android:textColor="@color/text_primary"
+                    android:textSize="13sp" />
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btn_water_bg"
                     style="@style/Widget.Material3.Button.OutlinedButton"
@@ -314,6 +322,20 @@
                     <com.google.android.material.radiobutton.MaterialRadioButton android:id="@+id/rb_lang_ar"
                         android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/lang_ar" />
                     <com.google.android.material.radiobutton.MaterialRadioButton android:id="@+id/rb_lang_system"
+                        android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/lang_system" />
+                </RadioGroup>
+                <TextView style="@style/M90.Section" android:layout_width="wrap_content"
+                    android:layout_height="wrap_content" android:layout_marginTop="16dp"
+                    android:text="@string/voice_lang_section" />
+                <RadioGroup android:id="@+id/rg_vlang" android:layout_width="match_parent"
+                    android:layout_height="wrap_content">
+                    <com.google.android.material.radiobutton.MaterialRadioButton android:id="@+id/rb_vlang_both"
+                        android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/voice_lang_both" />
+                    <com.google.android.material.radiobutton.MaterialRadioButton android:id="@+id/rb_vlang_ar"
+                        android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/lang_ar" />
+                    <com.google.android.material.radiobutton.MaterialRadioButton android:id="@+id/rb_vlang_en"
+                        android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/lang_en" />
+                    <com.google.android.material.radiobutton.MaterialRadioButton android:id="@+id/rb_vlang_phone"
                         android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/lang_system" />
                 </RadioGroup>
             </LinearLayout>

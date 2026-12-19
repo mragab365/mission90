@@ -1,0 +1,91 @@
+#!/bin/bash
+# Heavy test of the water reminder on a real Android 13 system (emulator):
+# app closed, process killed, screen off, phone forced into deep sleep (Doze).
+set -u
+PKG=com.mission90.tracker
+OUT=reminder-test.txt
+: > $OUT
+say() { echo "$@" | tee -a $OUT; }
+
+adb root >/dev/null 2>&1; sleep 4; adb wait-for-device
+adb install -r -g dist/Mission90-debug.apk | tee -a $OUT
+adb shell cmd deviceidle enable >/dev/null 2>&1
+
+write_prefs() {   # $1 = minutes between reminders
+  cat > /tmp/w.xml <<EOF
+<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<map>
+    <boolean name="enabled" value="true" />
+    <int name="interval" value="$1" />
+    <int name="start" value="0" />
+    <int name="end" value="0" />
+    <boolean name="voice" value="false" />
+    <int name="repeat_sec" value="5" />
+    <long name="next" value="0" />
+    <boolean name="pending" value="false" />
+</map>
+EOF
+  adb shell am force-stop $PKG
+  adb push /tmp/w.xml /data/local/tmp/w.xml >/dev/null
+  adb shell chmod 644 /data/local/tmp/w.xml
+  adb shell "run-as $PKG mkdir -p shared_prefs"
+  adb shell "run-as $PKG cp /data/local/tmp/w.xml shared_prefs/mission90_water.xml"
+}
+
+prefs_dump() { adb shell "run-as $PKG cat shared_prefs/mission90_water.xml"; }
+next_at() { prefs_dump | grep 'name="next"' | sed -E 's/.*value="([0-9]+)".*/\1/'; }
+
+wake_up() {
+  adb shell dumpsys deviceidle unforce >/dev/null
+  adb shell dumpsys battery reset >/dev/null
+  adb shell input keyevent KEYCODE_WAKEUP
+}
+
+run_case() {   # $1 = name, $2 = minutes, $3 = kill process (yes/no)
+  local name=$1 mins=$2 kill=$3
+  say ""
+  say "===== $name: every $mins min, kill process=$kill, screen off, deep sleep ====="
+  wake_up
+  write_prefs $mins
+  adb shell am start -W -n $PKG/.ui.MainActivity >/dev/null
+  sleep 10
+  local next; next=$(next_at)
+  local now; now=$(adb shell date +%s | tr -d '\r')
+  if [ -z "$next" ] || [ "$next" = "0" ]; then say "FAIL: nothing was planned"; return; fi
+  local wait=$(( next/1000 - now ))
+  say "Planned in ${wait}s (device time $(adb shell date +%H:%M:%S | tr -d '\r'))"
+  adb shell dumpsys alarm | grep -c "$PKG" | xargs -I{} say "Alarms registered for app: {}"
+  adb shell input keyevent KEYCODE_HOME
+  sleep 3
+  if [ "$kill" = "yes" ]; then
+    local pid; pid=$(adb shell pidof $PKG | tr -d '\r')
+    say "Killing app process $pid (like vivo / low memory)"
+    adb shell kill -9 $pid
+    sleep 2
+  fi
+  adb shell input keyevent KEYCODE_SLEEP
+  adb shell dumpsys battery unplug
+  adb shell dumpsys deviceidle force-idle | tee -a $OUT
+  sleep $(( wait + 75 ))
+  local notif; notif=$(adb shell dumpsys notification --noredact | grep -c "id=9001")
+  local rang; rang=$(prefs_dump | grep -c "Rang")
+  say "Reminder notification showing: $notif"
+  say "Log 'Rang' lines: $rang"
+  say "--- reminder log ---"
+  prefs_dump | sed -n '/name="log"/,/<\/string>/p' | head -20 | tee -a $OUT >/dev/null
+  if [ "$notif" -ge 1 ] && [ "$rang" -ge 1 ]; then say "RESULT $name: PASS"; else say "RESULT $name: FAIL"; fi
+  wake_up
+}
+
+run_case "A" 10 yes
+run_case "B" 13 no
+
+say ""
+say "===== C: what a FORCE STOP does (vivo 'clean all' can do this) ====="
+write_prefs 10
+adb shell am start -W -n $PKG/.ui.MainActivity >/dev/null; sleep 8
+say "Alarms before force stop: $(adb shell dumpsys alarm | grep -c $PKG)"
+adb shell am force-stop $PKG
+sleep 2
+say "Alarms after force stop:  $(adb shell dumpsys alarm | grep -c $PKG)  (0 = Android cancelled them; nothing can ring until the app is opened)"
+exit 0

@@ -138,6 +138,28 @@ class SettingsActivity : AppCompatActivity() {
             WidgetUpdater.updateAll(this)
         }
 
+        // Voice input language
+        val rgVLang = findViewById<RadioGroup>(R.id.rg_vlang)
+        rgVLang.check(
+            when (Prefs.voiceLang(this)) {
+                "ar" -> R.id.rb_vlang_ar
+                "en" -> R.id.rb_vlang_en
+                "phone" -> R.id.rb_vlang_phone
+                else -> R.id.rb_vlang_both
+            }
+        )
+        rgVLang.setOnCheckedChangeListener { _, id ->
+            Prefs.setVoiceLang(
+                this,
+                when (id) {
+                    R.id.rb_vlang_ar -> "ar"
+                    R.id.rb_vlang_en -> "en"
+                    R.id.rb_vlang_phone -> "phone"
+                    else -> "both"
+                }
+            )
+        }
+
         // Language
         val rgLang = findViewById<RadioGroup>(R.id.rg_lang)
         val tags = AppCompatDelegate.getApplicationLocales().toLanguageTags()
@@ -258,6 +280,7 @@ class SettingsActivity : AppCompatActivity() {
         updatingChips = false
         findViewById<MaterialButton>(R.id.btn_repeat_custom).text =
             if (repId == null) getString(R.string.water_repeat_custom_now, sec) else getString(R.string.water_repeat_custom)
+        findViewById<TextView>(R.id.tv_water_health).text = healthText()
         val log = Water.logText(this)
         findViewById<TextView>(R.id.tv_water_log).text = if (log.isBlank()) getString(R.string.water_log_empty) else log
 
@@ -310,6 +333,27 @@ class SettingsActivity : AppCompatActivity() {
                 }
             }
             .show()
+    }
+
+    /** What can stop reminders on this phone, with ✅ / ❌. */
+    private fun healthText(): String {
+        val ok = "✅"
+        val bad = "❌"
+        val notif = Build.VERSION.SDK_INT < 33 ||
+            ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+        val pm = getSystemService(PowerManager::class.java)
+        val battery = pm?.isIgnoringBatteryOptimizations(packageName) == true
+        val am = getSystemService(android.app.ActivityManager::class.java)
+        val notRestricted = am?.isBackgroundRestricted != true
+        val alarm = getSystemService(AlarmManager::class.java)
+        val exact = Build.VERSION.SDK_INT < 31 || alarm?.canScheduleExactAlarms() == true
+        return listOf(
+            (if (notif) ok else bad) + " " + getString(R.string.health_notif),
+            (if (battery) ok else bad) + " " + getString(R.string.health_battery),
+            (if (notRestricted) ok else bad) + " " + getString(R.string.health_restricted),
+            (if (exact) ok else bad) + " " + getString(R.string.health_exact),
+            "⚠️ " + getString(R.string.health_vivo)
+        ).joinToString("\n")
     }
 
     private fun askCustomSeconds() {

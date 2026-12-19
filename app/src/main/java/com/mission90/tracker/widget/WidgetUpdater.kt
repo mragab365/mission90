@@ -87,10 +87,12 @@ object WidgetUpdater {
     private fun build(ctx: Context, size: Size, s: Stats, history: List<HistoryRow>, theme: String): RemoteViews {
         val o = Prefs.widgetOptions(ctx)
         val target = Fmt.kgShort(s.targetCenti)
+        // Arabic widget: title on the right, buttons on the left. English: the opposite.
+        val rtl = ctx.resources.configuration.layoutDirection == View.LAYOUT_DIRECTION_RTL
         val layout = when (size) {
-            Size.SMALL -> R.layout.widget_small
-            Size.MEDIUM -> R.layout.widget_medium
-            Size.LARGE -> R.layout.widget_large
+            Size.SMALL -> if (rtl) R.layout.widget_small_rtl else R.layout.widget_small
+            Size.MEDIUM -> if (rtl) R.layout.widget_medium_rtl else R.layout.widget_medium
+            Size.LARGE -> if (rtl) R.layout.widget_large_rtl else R.layout.widget_large
         }
         val v = RemoteViews(ctx.packageName, layout)
 

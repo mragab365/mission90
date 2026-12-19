@@ -308,6 +308,15 @@
     <string name="launcher_149">مهمة 149</string>
     <string name="launcher_150">مهمة 150</string>
 
+    <string name="voice_lang_section">لغة الإدخال الصوتي (🎤)</string>
+    <string name="voice_lang_both">عربي + إنجليزي</string>
+
+    <string name="health_notif">الإشعارات مسموحة</string>
+    <string name="health_battery">تحسين البطارية متوقف لهذا التطبيق</string>
+    <string name="health_restricted">العمل في الخلفية غير مقيّد</string>
+    <string name="health_exact">المنبهات الدقيقة مسموحة</string>
+    <string name="health_vivo">خاص بـ vivo (لا يستطيع التطبيق فحصه): التشغيل التلقائي مفعّل، استهلاك الطاقة العالي في الخلفية مسموح، التطبيق مقفول في التطبيقات الأخيرة</string>
+
     <string-array name="motivation">
         <item>استمر! %1$s كجم هو الهدف!</item>
         <item>كل خطوة تفرق.</item>
