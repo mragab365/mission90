@@ -317,6 +317,9 @@
     <string name="health_exact">المنبهات الدقيقة مسموحة</string>
     <string name="health_vivo">خاص بـ vivo (لا يستطيع التطبيق فحصه): التشغيل التلقائي مفعّل، استهلاك الطاقة العالي في الخلفية مسموح، التطبيق مقفول في التطبيقات الأخيرة</string>
 
+    <string name="water_keepalive">إبقاء التذكير يعمل دائمًا (مُستحسن على vivo)</string>
+    <string name="water_keepalive_note">يشغّل صوتًا صامتًا في الخلفية حتى لا يجمّد vivo التطبيق. لن تسمع شيئًا، ويستهلك بطارية أكثر قليلًا.</string>
+
     <string-array name="motivation">
         <item>استمر! %1$s كجم هو الهدف!</item>
         <item>كل خطوة تفرق.</item>

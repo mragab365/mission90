@@ -48,6 +48,9 @@ object Water {
     fun setEndMin(ctx: Context, v: Int) { sp(ctx).edit().putInt("end", v).commit() }
     fun repeatSec(ctx: Context) = sp(ctx).getInt("repeat_sec", 5)
     fun setRepeatSec(ctx: Context, v: Int) { sp(ctx).edit().putInt("repeat_sec", v.coerceIn(3, 120)).commit() }
+    /** Silent background sound so vivo never freezes the app (on by default). */
+    fun keepAlive(ctx: Context) = sp(ctx).getBoolean("keep_alive", true)
+    fun setKeepAlive(ctx: Context, v: Boolean) { sp(ctx).edit().putBoolean("keep_alive", v).commit() }
     fun voice(ctx: Context) = sp(ctx).getBoolean("voice", true)
     fun setVoice(ctx: Context, v: Boolean) { sp(ctx).edit().putBoolean("voice", v).commit() }
     fun pending(ctx: Context) = sp(ctx).getBoolean("pending", false)
@@ -176,7 +179,7 @@ object Water {
         // clearly late, so the real alarm always gets the first chance.
         val earliest = when (source) {
             "alarm", "backup alarm" -> due - EARLY_MS
-            "app open" -> due
+            "app open", "timer" -> due
             else -> due + SAFETY_GRACE_MS
         }
         if (now < earliest) return   // not time yet (or already handled)

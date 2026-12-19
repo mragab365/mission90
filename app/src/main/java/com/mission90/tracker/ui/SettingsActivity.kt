@@ -242,6 +242,13 @@ class SettingsActivity : AppCompatActivity() {
             pickTime(Water.endMin(this)) { Water.setEndMin(this, it) }
         }
 
+        val swKeep = findViewById<MaterialSwitch>(R.id.sw_water_keepalive)
+        swKeep.isChecked = Water.keepAlive(this)
+        swKeep.setOnCheckedChangeListener { _, on ->
+            Water.setKeepAlive(this, on)
+            Water.syncService(this)
+        }
+
         val swVoice = findViewById<MaterialSwitch>(R.id.sw_water_voice)
         swVoice.isChecked = Water.voice(this)
         swVoice.setOnCheckedChangeListener { _, on -> Water.setVoice(this, on) }

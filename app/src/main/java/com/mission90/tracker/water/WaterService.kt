@@ -5,6 +5,8 @@ import android.app.Service
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.media.AudioAttributes
+import android.media.AudioFormat
+import android.media.AudioTrack
 import android.os.Build
 import android.os.Handler
 import android.os.IBinder
@@ -40,13 +42,65 @@ class WaterService : Service(), TextToSpeech.OnInitListener {
         }
     }
 
-    /** Every 30 s while alive: ring if a reminder time has passed, and re-set the alarms. */
+    /**
+     * Keep-alive: an endless *silent* sound. vivo does not freeze apps that are playing sound,
+     * so the app stays awake and its own timer can ring exactly on time.
+     */
+    private var silent: AudioTrack? = null
+
+    private fun updateKeepAlive() {
+        val want = Water.enabled(this) && Water.keepAlive(this)
+        if (want && silent == null) {
+            try {
+                val rate = 8000
+                val n = rate // 1 second of silence, looped forever
+                val track = AudioTrack.Builder()
+                    .setAudioAttributes(
+                        AudioAttributes.Builder()
+                            .setUsage(AudioAttributes.USAGE_MEDIA)
+                            .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+                            .build()
+                    )
+                    .setAudioFormat(
+                        AudioFormat.Builder()
+                            .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+                            .setSampleRate(rate)
+                            .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
+                            .build()
+                    )
+                    .setTransferMode(AudioTrack.MODE_STATIC)
+                    .setBufferSizeInBytes(n * 2)
+                    .build()
+                track.write(ShortArray(n), 0, n)
+                track.setLoopPoints(0, n, -1)
+                track.play()
+                silent = track
+                Water.log(this, "Keep-alive ON")
+            } catch (e: Exception) {
+                Water.log(this, "Keep-alive failed: " + e.javaClass.simpleName)
+            }
+        } else if (!want && silent != null) {
+            stopKeepAlive()
+            Water.log(this, "Keep-alive OFF")
+        }
+    }
+
+    private fun stopKeepAlive() {
+        silent?.let {
+            try { it.stop() } catch (e: Exception) {}
+            it.release()
+        }
+        silent = null
+    }
+
+    /** Every 15 s while alive: ring if a reminder time has passed, and re-set the alarms. */
     private var watchdogRuns = 0
     private val watchdog = object : Runnable {
         override fun run() {
-            Water.handleDue(this@WaterService, "watchdog")
+            // With keep-alive the app is awake, so its own timer rings right on time.
+            Water.handleDue(this@WaterService, if (silent != null) "timer" else "watchdog")
             watchdogRuns++
-            if (watchdogRuns % 10 == 0 && Water.enabled(this@WaterService) && Water.nextAt(this@WaterService) > 0) {
+            if (watchdogRuns % 20 == 0 && Water.enabled(this@WaterService) && Water.nextAt(this@WaterService) > 0) {
                 Water.arm(this@WaterService, Water.nextAt(this@WaterService))
             }
             handler.postDelayed(this, WATCHDOG_MS)
@@ -85,6 +139,7 @@ class WaterService : Service(), TextToSpeech.OnInitListener {
             }
             else -> if (Water.pending(this) && !reminding) startReminding()
         }
+        updateKeepAlive()
         handler.removeCallbacks(watchdog)
         handler.postDelayed(watchdog, WATCHDOG_MS)
 
@@ -180,6 +235,7 @@ class WaterService : Service(), TextToSpeech.OnInitListener {
         if (Water.enabled(this)) Water.log(this, "Service stopped")
         handler.removeCallbacks(repeat)
         handler.removeCallbacks(watchdog)
+        stopKeepAlive()
         wakeLock?.let { if (it.isHeld) it.release() }
         wakeLock = null
         tts?.stop()
@@ -191,7 +247,7 @@ class WaterService : Service(), TextToSpeech.OnInitListener {
 
     companion object {
         private const val EN_TEXT = "Time to drink water. Please drink a glass of water now."
-        private const val WATCHDOG_MS = 30_000L
+        private const val WATCHDOG_MS = 15_000L
         private const val WAKE_MAX_MS = 4 * 60 * 60 * 1000L
     }
 }
