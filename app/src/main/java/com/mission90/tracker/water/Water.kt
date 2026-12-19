@@ -31,7 +31,8 @@ object Water {
     const val ACTION_SYNC = "com.mission90.tracker.WATER_SYNC"
     val PRESETS = intArrayOf(5, 10, 15, 20, 30, 40, 60)
     private const val BACKUP_DELAY_MS = 60_000L
-    private const val EARLY_MS = 20_000L
+    private const val EARLY_MS = 5_000L
+    private const val SAFETY_GRACE_MS = 45_000L
     private const val MAX_LATE_MIN = 120L
 
     private fun sp(ctx: Context): SharedPreferences =
@@ -171,7 +172,14 @@ object Water {
             schedule(ctx)
             return
         }
-        if (now < due - EARLY_MS) return   // not time yet (or already handled)
+        // Alarms may ring a few seconds early. Safety checks (watchdog / restart) wait until the alarm is
+        // clearly late, so the real alarm always gets the first chance.
+        val earliest = when (source) {
+            "alarm", "backup alarm" -> due - EARLY_MS
+            "app open" -> due
+            else -> due + SAFETY_GRACE_MS
+        }
+        if (now < earliest) return   // not time yet (or already handled)
         val lateMin = (now - due) / 60_000L
         val nowMin = LocalDateTime.now().let { it.hour * 60 + it.minute }
         if (WaterTime.inWindow(nowMin, startMin(ctx), endMin(ctx)) && lateMin < MAX_LATE_MIN) {
@@ -201,7 +209,7 @@ object Water {
     fun ensureScheduled(ctx: Context) {
         if (!enabled(ctx)) return
         val due = nextAt(ctx)
-        if (due == 0L || System.currentTimeMillis() >= due - EARLY_MS) handleDue(ctx, "app open")
+        if (due == 0L || System.currentTimeMillis() >= due) handleDue(ctx, "app open")
         else {
             arm(ctx, due)
             syncService(ctx)
