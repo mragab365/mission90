@@ -62,6 +62,7 @@
             android:paddingTop="6dp"
             android:paddingBottom="6dp">
             <TextView
+                android:id="@+id/w_l1"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:maxLines="1"
@@ -92,6 +93,7 @@
             android:paddingTop="6dp"
             android:paddingBottom="6dp">
             <TextView
+                android:id="@+id/w_l2"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:maxLines="1"
@@ -122,6 +124,7 @@
             android:paddingTop="6dp"
             android:paddingBottom="6dp">
             <TextView
+                android:id="@+id/w_l3"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:maxLines="1"

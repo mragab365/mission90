@@ -15,6 +15,10 @@ object Prefs {
     fun widgetTheme(ctx: Context): String = sp(ctx).getString("widget_theme", "green") ?: "green"
     fun setWidgetTheme(ctx: Context, v: String) { sp(ctx).edit().putString("widget_theme", v).commit() }
 
+    /** "app", "en" or "ar" */
+    fun widgetLang(ctx: Context): String = sp(ctx).getString("widget_lang", "app") ?: "app"
+    fun setWidgetLang(ctx: Context, v: String) { sp(ctx).edit().putString("widget_lang", v).commit() }
+
     fun languageInitialized(ctx: Context): Boolean = sp(ctx).getBoolean("lang_init", false)
     fun setLanguageInitialized(ctx: Context) { sp(ctx).edit().putBoolean("lang_init", true).commit() }
 

@@ -7,13 +7,13 @@ import android.content.Intent
 class WaterAlarmReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         when (intent.action) {
-            Water.ACTION_FIRE -> {
-                if (!Water.enabled(context)) return
-                Water.show(context)
-                Water.schedule(context)   // plan the next one
-            }
+            Water.ACTION_FIRE -> Water.handleDue(context, "backup alarm")
             Water.ACTION_CONFIRM -> Water.confirm(context)
-            else -> Water.schedule(context) // phone restarted, time changed, app updated
+            else -> {
+                // Phone restarted, time changed or app updated.
+                Water.log(context, "System event: " + (intent.action ?: "").substringAfterLast('.'))
+                Water.ensureScheduled(context)
+            }
         }
     }
 }

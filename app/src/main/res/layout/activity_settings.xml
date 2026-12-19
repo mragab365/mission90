@@ -122,6 +122,39 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"
                     android:text="@string/water_voice" />
+                <TextView style="@style/M90.Label" android:layout_width="wrap_content"
+                    android:layout_height="wrap_content" android:layout_marginTop="8dp"
+                    android:text="@string/water_repeat" />
+                <com.google.android.material.chip.ChipGroup
+                    android:id="@+id/cg_repeat"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    app:singleSelection="true">
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chip_rep_5"
+                        style="@style/Widget.Material3.Chip.Filter"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="5 sec" />
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chip_rep_10"
+                        style="@style/Widget.Material3.Chip.Filter"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="10 sec" />
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chip_rep_15"
+                        style="@style/Widget.Material3.Chip.Filter"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="15 sec" />
+                </com.google.android.material.chip.ChipGroup>
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btn_repeat_custom"
+                    style="@style/Widget.Material3.Button.TextButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/water_repeat_custom" />
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btn_water_test"
                     android:layout_width="match_parent"
@@ -130,6 +163,37 @@
                     android:backgroundTint="#38BDF8"
                     android:text="@string/water_test"
                     android:textColor="#04202E" />
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btn_water_bg"
+                    style="@style/Widget.Material3.Button.OutlinedButton"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/water_bg_fix" />
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:text="@string/water_bg_note"
+                    android:textColor="@color/text_secondary" android:textSize="12sp" />
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp" android:gravity="center_vertical" android:orientation="horizontal">
+                    <TextView style="@style/M90.Label" android:layout_width="0dp" android:layout_weight="1"
+                        android:layout_height="wrap_content" android:text="@string/water_log" />
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btn_log_clear"
+                        style="@style/Widget.Material3.Button.TextButton"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/water_log_clear" />
+                </LinearLayout>
+                <TextView
+                    android:id="@+id/tv_water_log"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="#0A120E"
+                    android:fontFamily="monospace"
+                    android:maxLines="15"
+                    android:padding="8dp"
+                    android:textColor="@color/text_secondary"
+                    android:textIsSelectable="true"
+                    android:textSize="11sp" />
             </LinearLayout>
 
             <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
@@ -212,6 +276,18 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:text="@string/wc_history" />
+                <TextView style="@style/M90.Section" android:layout_width="wrap_content"
+                    android:layout_height="wrap_content" android:layout_marginTop="16dp"
+                    android:text="@string/widget_lang" />
+                <RadioGroup android:id="@+id/rg_wlang" android:layout_width="match_parent"
+                    android:layout_height="wrap_content">
+                    <com.google.android.material.radiobutton.MaterialRadioButton android:id="@+id/rb_wlang_app"
+                        android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/widget_lang_app" />
+                    <com.google.android.material.radiobutton.MaterialRadioButton android:id="@+id/rb_wlang_en"
+                        android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/lang_en" />
+                    <com.google.android.material.radiobutton.MaterialRadioButton android:id="@+id/rb_wlang_ar"
+                        android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/lang_ar" />
+                </RadioGroup>
                 <TextView style="@style/M90.Section" android:layout_width="wrap_content"
                     android:layout_height="wrap_content" android:layout_marginTop="16dp"
                     android:text="@string/widget_section" />

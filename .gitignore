@@ -5,3 +5,7 @@ local.properties
 .idea/
 *.iml
 .DS_Store
+third_party/
+app/src/main/assets/whisper-model.bin
+.cxx/
+app/.cxx/

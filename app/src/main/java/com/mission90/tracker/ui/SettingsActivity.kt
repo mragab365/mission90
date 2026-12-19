@@ -3,6 +3,7 @@ package com.mission90.tracker.ui
 import android.Manifest
 import android.app.AlarmManager
 import android.app.TimePickerDialog
+import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
@@ -33,6 +34,7 @@ import com.mission90.tracker.data.Backup
 import com.mission90.tracker.data.Prefs
 import com.mission90.tracker.data.Repo
 import com.mission90.tracker.util.Fmt
+import com.mission90.tracker.util.LauncherName
 import com.mission90.tracker.water.Water
 import com.mission90.tracker.widget.WidgetUpdater
 import java.time.Instant
@@ -63,6 +65,7 @@ class SettingsActivity : AppCompatActivity() {
         R.id.chip_30 to 30, R.id.chip_40 to 40, R.id.chip_60 to 60
     )
     private var updatingChips = false
+    private val repeatChips = mapOf(R.id.chip_rep_5 to 5, R.id.chip_rep_10 to 10, R.id.chip_rep_15 to 15)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -114,6 +117,27 @@ class SettingsActivity : AppCompatActivity() {
             }
         }
 
+        // Widget language
+        val rgWLang = findViewById<RadioGroup>(R.id.rg_wlang)
+        rgWLang.check(
+            when (Prefs.widgetLang(this)) {
+                "en" -> R.id.rb_wlang_en
+                "ar" -> R.id.rb_wlang_ar
+                else -> R.id.rb_wlang_app
+            }
+        )
+        rgWLang.setOnCheckedChangeListener { _, id ->
+            Prefs.setWidgetLang(
+                this,
+                when (id) {
+                    R.id.rb_wlang_en -> "en"
+                    R.id.rb_wlang_ar -> "ar"
+                    else -> "app"
+                }
+            )
+            WidgetUpdater.updateAll(this)
+        }
+
         // Language
         val rgLang = findViewById<RadioGroup>(R.id.rg_lang)
         val tags = AppCompatDelegate.getApplicationLocales().toLanguageTags()
@@ -154,6 +178,7 @@ class SettingsActivity : AppCompatActivity() {
                     Repo.resetToInitial(this)
                     WidgetUpdater.updateAll(this)
                     etTarget.setText(Fmt.kg(Prefs.targetCenti(this)))
+                offerRename(Prefs.targetCenti(this))
                     Toast.makeText(this, R.string.reset_done, Toast.LENGTH_SHORT).show()
                 }
                 .show()
@@ -199,6 +224,21 @@ class SettingsActivity : AppCompatActivity() {
         swVoice.isChecked = Water.voice(this)
         swVoice.setOnCheckedChangeListener { _, on -> Water.setVoice(this, on) }
 
+        val cgRepeat = findViewById<ChipGroup>(R.id.cg_repeat)
+        cgRepeat.setOnCheckedStateChangeListener { _, ids ->
+            if (updatingChips) return@setOnCheckedStateChangeListener
+            val sec = ids.firstOrNull()?.let { repeatChips[it] } ?: return@setOnCheckedStateChangeListener
+            Water.setRepeatSec(this, sec)
+            refreshWater()
+        }
+        findViewById<MaterialButton>(R.id.btn_repeat_custom).setOnClickListener { askCustomSeconds() }
+
+        findViewById<MaterialButton>(R.id.btn_water_bg).setOnClickListener { openVivoBackgroundSettings() }
+        findViewById<MaterialButton>(R.id.btn_log_clear).setOnClickListener {
+            Water.clearLog(this)
+            refreshWater()
+        }
+
         findViewById<MaterialButton>(R.id.btn_water_test).setOnClickListener {
             askWaterPermissions()
             Water.show(this)
@@ -211,7 +251,15 @@ class SettingsActivity : AppCompatActivity() {
         val cg = findViewById<ChipGroup>(R.id.cg_water)
         val chipId = chipMinutes.entries.firstOrNull { it.value == minutes }?.key
         if (chipId != null) cg.check(chipId) else cg.clearCheck()
+        val sec = Water.repeatSec(this)
+        val repId = repeatChips.entries.firstOrNull { it.value == sec }?.key
+        val cgRep = findViewById<ChipGroup>(R.id.cg_repeat)
+        if (repId != null) cgRep.check(repId) else cgRep.clearCheck()
         updatingChips = false
+        findViewById<MaterialButton>(R.id.btn_repeat_custom).text =
+            if (repId == null) getString(R.string.water_repeat_custom_now, sec) else getString(R.string.water_repeat_custom)
+        val log = Water.logText(this)
+        findViewById<TextView>(R.id.tv_water_log).text = if (log.isBlank()) getString(R.string.water_log_empty) else log
 
         findViewById<MaterialButton>(R.id.btn_water_custom).text =
             if (chipId == null) getString(R.string.water_custom_now, minutes) else getString(R.string.water_custom)
@@ -264,6 +312,49 @@ class SettingsActivity : AppCompatActivity() {
             .show()
     }
 
+    private fun askCustomSeconds() {
+        val input = EditText(this)
+        input.inputType = InputType.TYPE_CLASS_NUMBER
+        input.setText(Water.repeatSec(this).toString())
+        val pad = (20 * resources.displayMetrics.density).toInt()
+        val box = FrameLayout(this)
+        box.setPadding(pad, pad / 2, pad, 0)
+        box.addView(input)
+        AlertDialog.Builder(this)
+            .setTitle(R.string.water_repeat_title)
+            .setView(box)
+            .setNegativeButton(R.string.cancel, null)
+            .setPositiveButton(R.string.save) { _, _ ->
+                val v = Fmt.normalizeDigits(input.text.toString()).trim().toIntOrNull()
+                if (v == null || v < 3 || v > 120) {
+                    Toast.makeText(this, R.string.water_bad_seconds, Toast.LENGTH_LONG).show()
+                } else {
+                    Water.setRepeatSec(this, v)
+                    refreshWater()
+                }
+            }
+            .show()
+    }
+
+    /** Opens vivo's Autostart / background pages; falls back to the app's Android settings page. */
+    private fun openVivoBackgroundSettings() {
+        val pkg = packageName
+        val tries = listOf(
+            Intent().setComponent(ComponentName("com.vivo.permissionmanager", "com.vivo.permissionmanager.activity.BgStartUpManagerActivity")),
+            Intent().setComponent(ComponentName("com.iqoo.secure", "com.iqoo.secure.ui.phoneoptimize.BgStartUpManager")),
+            Intent().setComponent(ComponentName("com.iqoo.secure", "com.iqoo.secure.ui.phoneoptimize.AddWhiteListActivity")),
+            Intent().setComponent(ComponentName("com.vivo.permissionmanager", "com.vivo.permissionmanager.activity.PurviewTabActivity")),
+            Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$pkg"))
+        )
+        for (i in tries) {
+            try {
+                startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                return
+            } catch (e: Exception) {
+            }
+        }
+    }
+
     private fun askWaterPermissions() {
         if (Build.VERSION.SDK_INT >= 33 &&
             ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
@@ -303,6 +394,20 @@ class SettingsActivity : AppCompatActivity() {
         WidgetUpdater.updateAll(this)
         etTarget.setText(Fmt.kg(v))
         Toast.makeText(this, R.string.target_saved, Toast.LENGTH_SHORT).show()
+        offerRename(v)
+    }
+
+    /** Ask before changing the home-screen name (vivo may move the icon). */
+    private fun offerRename(targetCenti: Long) {
+        val n = LauncherName.numberFor(targetCenti)
+        if (n == LauncherName.current(this)) return
+        val name = getString(R.string.name_fmt, n.toString())
+        AlertDialog.Builder(this)
+            .setTitle(R.string.rename_title)
+            .setMessage(getString(R.string.rename_msg, name))
+            .setNegativeButton(R.string.rename_no, null)
+            .setPositiveButton(R.string.rename_yes) { _, _ -> LauncherName.apply(this, targetCenti) }
+            .show()
     }
 
     private fun writeText(uri: Uri, text: String) {
@@ -331,6 +436,7 @@ class SettingsActivity : AppCompatActivity() {
                 Repo.replaceAll(this, parsed.targetCenti, parsed.official, parsed.extra)
                 WidgetUpdater.updateAll(this)
                 etTarget.setText(Fmt.kg(Prefs.targetCenti(this)))
+                offerRename(Prefs.targetCenti(this))
                 Toast.makeText(this, R.string.imported, Toast.LENGTH_SHORT).show()
             }
             .show()

@@ -30,6 +30,9 @@ object Water {
     const val ACTION_REMIND = "com.mission90.tracker.WATER_REMIND"
     const val ACTION_SYNC = "com.mission90.tracker.WATER_SYNC"
     val PRESETS = intArrayOf(5, 10, 15, 20, 30, 40, 60)
+    private const val BACKUP_DELAY_MS = 60_000L
+    private const val EARLY_MS = 20_000L
+    private const val MAX_LATE_MIN = 120L
 
     private fun sp(ctx: Context): SharedPreferences =
         ctx.applicationContext.getSharedPreferences("mission90_water", Context.MODE_PRIVATE)
@@ -42,6 +45,8 @@ object Water {
     fun setStartMin(ctx: Context, v: Int) { sp(ctx).edit().putInt("start", v).commit() }
     fun endMin(ctx: Context) = sp(ctx).getInt("end", 23 * 60)
     fun setEndMin(ctx: Context, v: Int) { sp(ctx).edit().putInt("end", v).commit() }
+    fun repeatSec(ctx: Context) = sp(ctx).getInt("repeat_sec", 5)
+    fun setRepeatSec(ctx: Context, v: Int) { sp(ctx).edit().putInt("repeat_sec", v.coerceIn(3, 120)).commit() }
     fun voice(ctx: Context) = sp(ctx).getBoolean("voice", true)
     fun setVoice(ctx: Context, v: Boolean) { sp(ctx).edit().putBoolean("voice", v).commit() }
     fun pending(ctx: Context) = sp(ctx).getBoolean("pending", false)
@@ -85,17 +90,62 @@ object Water {
         nm.createNotificationChannel(ch)
     }
 
+    /** Main alarm: starts the reminder service directly (works even when vivo has stopped the app). */
     private fun firePI(ctx: Context): PendingIntent =
+        PendingIntent.getForegroundService(
+            ctx, 200,
+            Intent(ctx, WaterService::class.java).setAction(ACTION_FIRE),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+        )
+
+    /** Backup alarm one minute later, through the broadcast receiver. */
+    private fun backupPI(ctx: Context): PendingIntent =
+        PendingIntent.getBroadcast(
+            ctx, 205,
+            Intent(ctx, WaterAlarmReceiver::class.java).setAction(ACTION_FIRE),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+        )
+
+    /** Older versions used a broadcast with request code 200; cancel it so it never doubles up. */
+    private fun legacyPI(ctx: Context): PendingIntent =
         PendingIntent.getBroadcast(
             ctx, 200,
             Intent(ctx, WaterAlarmReceiver::class.java).setAction(ACTION_FIRE),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
 
-    /** Cancel any planned reminder and, if enabled, plan the next one. */
-    fun schedule(ctx: Context) {
+    /** Set (or set again) both alarms for the planned time. Safe to call many times. */
+    fun arm(ctx: Context, millis: Long) {
+        val am = ctx.getSystemService(AlarmManager::class.java) ?: return
+        val show = PendingIntent.getActivity(
+            ctx, 201, Intent(ctx, SettingsActivity::class.java), PendingIntent.FLAG_IMMUTABLE
+        )
+        val exact = Build.VERSION.SDK_INT < Build.VERSION_CODES.S || am.canScheduleExactAlarms()
+        try {
+            if (exact) {
+                // Alarm-clock alarms fire on time even when the phone is idle.
+                am.setAlarmClock(AlarmManager.AlarmClockInfo(millis, show), firePI(ctx))
+                am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, millis + BACKUP_DELAY_MS, backupPI(ctx))
+            } else {
+                am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, millis, firePI(ctx))
+                am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, millis + BACKUP_DELAY_MS, backupPI(ctx))
+            }
+        } catch (e: SecurityException) {
+            am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, millis, firePI(ctx))
+            am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, millis + BACKUP_DELAY_MS, backupPI(ctx))
+        }
+    }
+
+    private fun cancelAlarms(ctx: Context) {
         val am = ctx.getSystemService(AlarmManager::class.java) ?: return
         am.cancel(firePI(ctx))
+        am.cancel(backupPI(ctx))
+        am.cancel(legacyPI(ctx))
+    }
+
+    /** Cancel any planned reminder and, if enabled, plan the next one from now. */
+    fun schedule(ctx: Context) {
+        cancelAlarms(ctx)
         if (!enabled(ctx)) {
             sp(ctx).edit().putLong("next", 0L).commit()
             syncService(ctx)
@@ -103,27 +153,41 @@ object Water {
         }
         val next = WaterTime.next(LocalDateTime.now(), interval(ctx), startMin(ctx), endMin(ctx))
         val millis = next.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
-        val show = PendingIntent.getActivity(
-            ctx, 201, Intent(ctx, SettingsActivity::class.java), PendingIntent.FLAG_IMMUTABLE
-        )
-        try {
-            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || am.canScheduleExactAlarms()) {
-                // Alarm-clock alarms fire on time even when the phone is idle.
-                am.setAlarmClock(AlarmManager.AlarmClockInfo(millis, show), firePI(ctx))
-            } else {
-                am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, millis, firePI(ctx))
-            }
-        } catch (e: SecurityException) {
-            am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, millis, firePI(ctx))
-        }
         sp(ctx).edit().putLong("next", millis).commit()
+        arm(ctx, millis)
+        log(ctx, "Planned " + clock(millis) + " (every " + interval(ctx) + " min)")
         syncService(ctx)
+    }
+
+    /**
+     * Called by the main alarm, the backup alarm, a service restart, the watchdog and app start.
+     * Rings if the planned time has come (once), then plans the next reminder.
+     */
+    fun handleDue(ctx: Context, source: String) {
+        if (!enabled(ctx)) return
+        val due = nextAt(ctx)
+        val now = System.currentTimeMillis()
+        if (due == 0L) {
+            schedule(ctx)
+            return
+        }
+        if (now < due - EARLY_MS) return   // not time yet (or already handled)
+        val lateMin = (now - due) / 60_000L
+        val nowMin = LocalDateTime.now().let { it.hour * 60 + it.minute }
+        if (WaterTime.inWindow(nowMin, startMin(ctx), endMin(ctx)) && lateMin < MAX_LATE_MIN) {
+            log(ctx, "Rang " + clock(now) + (if (lateMin >= 1) " (late $lateMin min)" else "") + " via " + source)
+            show(ctx)
+        } else {
+            log(ctx, "Missed " + clock(due) + " (found at " + clock(now) + " via " + source + ")")
+        }
+        schedule(ctx)
     }
 
     private fun startService(ctx: Context, action: String): Boolean = try {
         ContextCompat.startForegroundService(ctx, Intent(ctx, WaterService::class.java).setAction(action))
         true
     } catch (e: Exception) {
+        log(ctx, "Phone blocked service start (" + action.substringAfterLast('_') + ")")
         false
     }
 
@@ -133,10 +197,15 @@ object Water {
         else ctx.stopService(Intent(ctx, WaterService::class.java))
     }
 
-    /** Make sure a reminder is planned (after app start, the planned time may already be in the past). */
+    /** App opened: catch up a missed reminder, or make sure the alarms are still set. */
     fun ensureScheduled(ctx: Context) {
         if (!enabled(ctx)) return
-        if (nextAt(ctx) < System.currentTimeMillis()) schedule(ctx) else syncService(ctx)
+        val due = nextAt(ctx)
+        if (due == 0L || System.currentTimeMillis() >= due - EARLY_MS) handleDue(ctx, "app open")
+        else {
+            arm(ctx, due)
+            syncService(ctx)
+        }
     }
 
     /** Show the reminder now: speaking service + notification that stays until OK. */
@@ -152,8 +221,29 @@ object Water {
         }
     }
 
+    // ---------- reminder log (last 60 lines, newest first) ----------
+
+    private fun clock(millis: Long): String {
+        val t = java.time.Instant.ofEpochMilli(millis).atZone(ZoneId.systemDefault()).toLocalTime()
+        return hhmm(t.hour * 60 + t.minute)
+    }
+
+    fun log(ctx: Context, line: String) {
+        val stamp = java.time.LocalDateTime.now()
+        val day = String.format(java.util.Locale.US, "%02d/%02d", stamp.dayOfMonth, stamp.monthValue)
+        val old = sp(ctx).getString("log", "") ?: ""
+        val lines = (listOf("$day  $line") + old.split('\n').filter { it.isNotBlank() }).take(60)
+        sp(ctx).edit().putString("log", lines.joinToString("\n")).commit()
+    }
+
+    fun logText(ctx: Context): String = sp(ctx).getString("log", "") ?: ""
+    fun clearLog(ctx: Context) { sp(ctx).edit().remove("log").commit() }
+
     fun confirm(ctx: Context) {
-        if (pending(ctx)) addGlass(ctx)
+        if (pending(ctx)) {
+            addGlass(ctx)
+            log(ctx, "OK " + clock(System.currentTimeMillis()))
+        }
         setPending(ctx, false)
         NotificationManagerCompat.from(ctx).cancel(NOTIF_ID)
         if (enabled(ctx)) startService(ctx, ACTION_CONFIRM)

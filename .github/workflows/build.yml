@@ -24,6 +24,28 @@ jobs:
         with:
           gradle-version: '8.11.1'
 
+      - name: Cache voice AI files
+        uses: actions/cache@v4
+        with:
+          path: |
+            third_party/whisper.cpp
+            app/src/main/assets/whisper-model.bin
+          key: whisper-v1.7.4-base-q5_1
+
+      - name: Get whisper.cpp and the multilingual model
+        shell: bash
+        run: |
+          if [ ! -f third_party/whisper.cpp/include/whisper.h ]; then
+            rm -rf third_party/whisper.cpp
+            git clone --depth 1 --branch v1.7.4 https://github.com/ggerganov/whisper.cpp third_party/whisper.cpp
+          fi
+          mkdir -p app/src/main/assets
+          if [ ! -s app/src/main/assets/whisper-model.bin ]; then
+            curl -L --fail --retry 3 -o app/src/main/assets/whisper-model.bin \
+              https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-base-q5_1.bin
+          fi
+          ls -la app/src/main/assets third_party/whisper.cpp | head -20
+
       - name: Unit tests (Mission 90 maths)
         shell: bash
         run: gradle --no-daemon --stacktrace testDebugUnitTest 2>&1 | tee test.log
@@ -69,7 +91,7 @@ jobs:
         run: |
           mkdir -p out
           cp -f test.log build.log verify.log out/ 2>/dev/null || true
-          cp -f dist/*.apk out/ 2>/dev/null || true
+          cp -f dist/Mission90-release.apk out/ 2>/dev/null || true
           find app/build -name "*.xml" -path "*test-results*" -exec cp {} out/ \; 2>/dev/null || true
           echo "status=${{ job.status }} run=${{ github.run_number }} sha=${{ github.sha }}" > out/STATUS.txt
           cd out

@@ -1,10 +1,12 @@
 package com.mission90.tracker.ui
 
+import android.Manifest
 import android.app.DatePickerDialog
 import android.app.TimePickerDialog
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.os.Bundle
 import android.speech.RecognizerIntent
 import android.text.format.DateFormat
@@ -16,6 +18,7 @@ import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
 import androidx.core.widget.doAfterTextChanged
 import com.google.android.material.appbar.MaterialToolbar
 import com.google.android.material.button.MaterialButton
@@ -27,6 +30,8 @@ import com.mission90.tracker.data.ExtraContext
 import com.mission90.tracker.data.Repo
 import com.mission90.tracker.util.Fmt
 import com.mission90.tracker.util.VoiceParse
+import com.mission90.tracker.voice.VoiceCapture
+import com.mission90.tracker.voice.WhisperEngine
 import com.mission90.tracker.widget.WidgetUpdater
 import java.time.LocalDate
 import java.time.LocalTime
@@ -78,7 +83,17 @@ class AddWeightActivity : AppCompatActivity() {
 
     private val speech = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { res ->
         if (res.resultCode != RESULT_OK) return@registerForActivityResult
-        val heard = res.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS).orEmpty()
+        handleHeard(res.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS).orEmpty())
+    }
+
+    private val micPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) startVoice()
+        else Toast.makeText(this, R.string.voice_need_mic, Toast.LENGTH_LONG).show()
+    }
+
+    private val capture by lazy { VoiceCapture(this) }
+
+    private fun handleHeard(heard: List<String>) {
         val w = heard.firstNotNullOfOrNull { VoiceParse.weight(it) }
         if (w != null) {
             etWeight.setText(Fmt.kg(w))
@@ -93,7 +108,20 @@ class AddWeightActivity : AppCompatActivity() {
         }
     }
 
+    /** On-phone AI (any language, offline). Falls back to Google voice if the AI is not in this build. */
     private fun startVoice() {
+        if (!WhisperEngine.available(this)) {
+            startGoogleVoice()
+            return
+        }
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            micPermission.launch(Manifest.permission.RECORD_AUDIO)
+            return
+        }
+        capture.start { text -> handleHeard(if (text.isNullOrBlank()) emptyList() else listOf(text)) }
+    }
+
+    private fun startGoogleVoice() {
         val i = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
             .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
             .putExtra(RecognizerIntent.EXTRA_PROMPT, getString(R.string.voice_prompt))

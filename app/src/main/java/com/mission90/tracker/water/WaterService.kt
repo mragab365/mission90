@@ -36,9 +36,24 @@ class WaterService : Service(), TextToSpeech.OnInitListener {
                 return
             }
             speak()
-            handler.postDelayed(this, REPEAT_MS)
+            handler.postDelayed(this, repeatMs())
         }
     }
+
+    /** Every 30 s while alive: ring if a reminder time has passed, and re-set the alarms. */
+    private var watchdogRuns = 0
+    private val watchdog = object : Runnable {
+        override fun run() {
+            Water.handleDue(this@WaterService, "watchdog")
+            watchdogRuns++
+            if (watchdogRuns % 10 == 0 && Water.enabled(this@WaterService) && Water.nextAt(this@WaterService) > 0) {
+                Water.arm(this@WaterService, Water.nextAt(this@WaterService))
+            }
+            handler.postDelayed(this, WATCHDOG_MS)
+        }
+    }
+
+    private fun repeatMs(): Long = Water.repeatSec(this) * 1000L
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -47,10 +62,19 @@ class WaterService : Service(), TextToSpeech.OnInitListener {
         goForeground(Water.statusNotification(this))
 
         when (intent?.action) {
+            Water.ACTION_FIRE -> Water.handleDue(this, "alarm")
             Water.ACTION_REMIND -> startReminding()
             Water.ACTION_CONFIRM -> stopReminding()
+            null -> {
+                // Android restarted the service after vivo killed it: catch up anything missed.
+                Water.log(this, "Service restarted by Android")
+                if (Water.pending(this) && !reminding) startReminding()
+                Water.handleDue(this, "restart")
+            }
             else -> if (Water.pending(this) && !reminding) startReminding()
         }
+        handler.removeCallbacks(watchdog)
+        handler.postDelayed(watchdog, WATCHDOG_MS)
 
         if (!Water.enabled(this) && !Water.pending(this)) {
             stopSelf()
@@ -77,7 +101,7 @@ class WaterService : Service(), TextToSpeech.OnInitListener {
         holdWakeLock()
         handler.removeCallbacks(repeat)
         speak()
-        handler.postDelayed(repeat, REPEAT_MS)
+        handler.postDelayed(repeat, repeatMs())
     }
 
     private fun stopReminding() {
@@ -142,6 +166,7 @@ class WaterService : Service(), TextToSpeech.OnInitListener {
 
     override fun onDestroy() {
         handler.removeCallbacks(repeat)
+        handler.removeCallbacks(watchdog)
         wakeLock?.let { if (it.isHeld) it.release() }
         wakeLock = null
         tts?.stop()
@@ -153,7 +178,7 @@ class WaterService : Service(), TextToSpeech.OnInitListener {
 
     companion object {
         private const val EN_TEXT = "Time to drink water. Please drink a glass of water now."
-        private const val REPEAT_MS = 15_000L
+        private const val WATCHDOG_MS = 30_000L
         private const val WAKE_MAX_MS = 4 * 60 * 60 * 1000L
     }
 }

@@ -5,6 +5,7 @@ import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.res.Configuration
 import android.graphics.Typeface
 import android.os.Build
 import android.text.SpannableStringBuilder
@@ -14,6 +15,7 @@ import android.text.style.StyleSpan
 import android.util.SizeF
 import android.view.View
 import android.widget.RemoteViews
+import java.util.Locale
 import androidx.core.content.ContextCompat
 import com.mission90.tracker.R
 import com.mission90.tracker.data.HistoryRow
@@ -21,7 +23,6 @@ import com.mission90.tracker.data.Prefs
 import com.mission90.tracker.data.Repo
 import com.mission90.tracker.data.Stats
 import com.mission90.tracker.ui.AddWeightActivity
-import com.mission90.tracker.ui.HistoryActivity
 import com.mission90.tracker.ui.MainActivity
 import com.mission90.tracker.util.Fmt
 
@@ -42,7 +43,18 @@ object WidgetUpdater {
         for (id in ids) update(ctx, mgr, id)
     }
 
-    fun update(context: Context, mgr: AppWidgetManager, id: Int) {
+    /** Context whose texts use the language chosen for the widget (app / English / Arabic). */
+    private fun widgetContext(context: Context): Context {
+        val lang = Prefs.widgetLang(context)
+        if (lang != "en" && lang != "ar") return context
+        val cfg = Configuration(context.resources.configuration)
+        cfg.setLocale(Locale(lang))
+        cfg.setLayoutDirection(Locale(lang))
+        return context.createConfigurationContext(cfg)
+    }
+
+    fun update(appContext: Context, mgr: AppWidgetManager, id: Int) {
+        val context = widgetContext(appContext)
         val stats = Repo.stats(context)
         val history = Repo.history(context)
         val theme = Prefs.widgetTheme(context)
@@ -74,6 +86,7 @@ object WidgetUpdater {
 
     private fun build(ctx: Context, size: Size, s: Stats, history: List<HistoryRow>, theme: String): RemoteViews {
         val o = Prefs.widgetOptions(ctx)
+        val target = Fmt.kgShort(s.targetCenti)
         val layout = when (size) {
             Size.SMALL -> R.layout.widget_small
             Size.MEDIUM -> R.layout.widget_medium
@@ -98,8 +111,11 @@ object WidgetUpdater {
             v.setViewVisibility(R.id.w_header, vis(o.header))
             v.setTextViewText(
                 R.id.w_title,
-                ctx.getString(if (s.goalReached) R.string.widget_title_goal else R.string.widget_title)
+                if (s.goalReached) ctx.getString(R.string.widget_title_goal) else ctx.getString(R.string.title_fmt, target)
             )
+            v.setTextViewText(R.id.w_l1, ctx.getString(R.string.w_lbl_current))
+            v.setTextViewText(R.id.w_l2, ctx.getString(R.string.w_lbl_lost))
+            v.setTextViewText(R.id.w_l3, ctx.getString(R.string.w_lbl_left))
 
             v.setTextViewText(R.id.w_current, if (s.hasData) Fmt.kg(s.currentCenti) else "—")
             v.setTextViewText(R.id.w_lost, if (s.hasData) Fmt.kg(s.lostCenti) else "—")
@@ -129,6 +145,7 @@ object WidgetUpdater {
 
         if (size == Size.LARGE) {
             v.setViewVisibility(R.id.w_hist_title, vis(o.history))
+            v.setTextViewText(R.id.w_hist_title, ctx.getString(R.string.w_history))
             val rows = history.takeLast(HIST_IDS.size)
             for (i in HIST_IDS.indices) {
                 val rid = HIST_IDS[i]
@@ -141,7 +158,7 @@ object WidgetUpdater {
             }
         }
 
-        v.setOnClickPendingIntent(R.id.widget_root, openHistory(ctx))
+        v.setOnClickPendingIntent(R.id.widget_root, openApp(ctx))
         v.setOnClickPendingIntent(R.id.widget_add, addWeight(ctx, false))
         v.setOnClickPendingIntent(R.id.widget_voice, addWeight(ctx, true))
         return v
@@ -185,15 +202,11 @@ object WidgetUpdater {
         return sb
     }
 
-    /** Tap on the widget: open the app on the full history screen (Back goes to the dashboard). */
-    private fun openHistory(ctx: Context): PendingIntent {
+    /** Tap on the widget: open the app (dashboard). */
+    private fun openApp(ctx: Context): PendingIntent {
         val main = Intent(ctx, MainActivity::class.java)
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
-        val history = Intent(ctx, HistoryActivity::class.java)
-        return PendingIntent.getActivities(
-            ctx, 100, arrayOf(main, history),
-            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
-        )
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+        return PendingIntent.getActivity(ctx, 100, main, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
     }
 
     private fun addWeight(ctx: Context, voice: Boolean): PendingIntent {

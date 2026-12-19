@@ -11,8 +11,18 @@ android {
         applicationId = "com.mission90.tracker"
         minSdk = 26
         targetSdk = 34
-        versionCode = 6
-        versionName = "1.3.0"
+        ndk {
+            abiFilters += listOf("arm64-v8a")
+        }
+        externalNativeBuild {
+            cmake {
+                arguments += listOf("-DANDROID_STL=c++_static", "-DCMAKE_BUILD_TYPE=Release")
+                cFlags += listOf("-O3")
+                cppFlags += listOf("-O3")
+            }
+        }
+        versionCode = 7
+        versionName = "1.4.0"
     }
 
     // One fixed key for every build, so a new APK can be installed over the old one
@@ -37,6 +47,17 @@ android {
             isMinifyEnabled = false
             signingConfig = signingConfigs.getByName("mission90")
         }
+    }
+
+    externalNativeBuild {
+        cmake {
+            path = file("src/main/cpp/CMakeLists.txt")
+            version = "3.22.1"
+        }
+    }
+
+    androidResources {
+        noCompress += listOf("bin")
     }
 
     compileOptions {
