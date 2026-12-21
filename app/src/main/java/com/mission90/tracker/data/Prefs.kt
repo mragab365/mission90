@@ -23,6 +23,10 @@ object Prefs {
     fun voiceLang(ctx: Context): String = sp(ctx).getString("voice_lang", "both") ?: "both"
     fun setVoiceLang(ctx: Context, v: String) { sp(ctx).edit().putString("voice_lang", v).commit() }
 
+    /** Motivation messages on the widget: "widget" (same as widget), "en" or "ar" */
+    fun motivLang(ctx: Context): String = sp(ctx).getString("motiv_lang", "widget") ?: "widget"
+    fun setMotivLang(ctx: Context, v: String) { sp(ctx).edit().putString("motiv_lang", v).commit() }
+
     fun languageInitialized(ctx: Context): Boolean = sp(ctx).getBoolean("lang_init", false)
     fun setLanguageInitialized(ctx: Context) { sp(ctx).edit().putBoolean("lang_init", true).commit() }
 

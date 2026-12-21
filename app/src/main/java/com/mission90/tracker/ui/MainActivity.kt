@@ -108,7 +108,7 @@ class MainActivity : AppCompatActivity() {
         val s = Repo.stats(this)
         val history = Repo.history(this)
         targetShort = Fmt.kgShort(s.targetCenti)
-        findViewById<TextView>(R.id.tv_app_title).text = getString(R.string.title_fmt, targetShort)
+        findViewById<TextView>(R.id.tv_app_title).text = WidgetUpdater.missionTitle(targetShort)
 
         findViewById<TextView>(R.id.tv_current).text = if (s.hasData) Fmt.kgUnit(this, s.currentCenti) else "—"
         findViewById<TextView>(R.id.tv_last_date).text =

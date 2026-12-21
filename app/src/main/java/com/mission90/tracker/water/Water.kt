@@ -36,6 +36,8 @@ object Water {
     private const val SAFETY_GRACE_MS = 45_000L
     /** Wake the app at least this often, so phone deep sleep can never stop a long reminder. */
     private const val HEARTBEAT_MS = 9 * 60_000L
+    /** Battery saver wakes the app every 5 minutes (vivo did not freeze the app with 5-minute activity). */
+    private const val HEARTBEAT_SAVER_MS = 5 * 60_000L
     private const val MAX_LATE_MIN = 120L
 
     private fun sp(ctx: Context): SharedPreferences =
@@ -52,8 +54,9 @@ object Water {
     fun repeatSec(ctx: Context) = sp(ctx).getInt("repeat_sec", 5)
     fun setRepeatSec(ctx: Context, v: Int) { sp(ctx).edit().putInt("repeat_sec", v.coerceIn(3, 120)).commit() }
     /** Silent background sound so vivo never freezes the app (on by default). */
-    fun keepAlive(ctx: Context) = sp(ctx).getBoolean("keep_alive", true)
-    fun setKeepAlive(ctx: Context, v: Boolean) { sp(ctx).edit().putBoolean("keep_alive", v).commit() }
+    /** "saver" (short silent pulse every 5 min, default), "max" (silent sound non-stop) or "off". */
+    fun keepMode(ctx: Context): String = sp(ctx).getString("keep_mode", "saver") ?: "saver"
+    fun setKeepMode(ctx: Context, v: String) { sp(ctx).edit().putString("keep_mode", v).commit() }
     fun voice(ctx: Context) = sp(ctx).getBoolean("voice", true)
     fun setVoice(ctx: Context, v: Boolean) { sp(ctx).edit().putBoolean("voice", v).commit() }
     fun pending(ctx: Context) = sp(ctx).getBoolean("pending", false)
@@ -157,7 +160,7 @@ object Water {
             am.cancel(heartbeatPI(ctx))
             return
         }
-        val at = System.currentTimeMillis() + HEARTBEAT_MS
+        val at = System.currentTimeMillis() + (if (keepMode(ctx) == "saver") HEARTBEAT_SAVER_MS else HEARTBEAT_MS)
         try {
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || am.canScheduleExactAlarms()) {
                 am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, heartbeatPI(ctx))

@@ -160,6 +160,27 @@ class SettingsActivity : AppCompatActivity() {
             )
         }
 
+        // Motivation language (widget)
+        val rgMLang = findViewById<RadioGroup>(R.id.rg_mlang)
+        rgMLang.check(
+            when (Prefs.motivLang(this)) {
+                "en" -> R.id.rb_mlang_en
+                "ar" -> R.id.rb_mlang_ar
+                else -> R.id.rb_mlang_widget
+            }
+        )
+        rgMLang.setOnCheckedChangeListener { _, id ->
+            Prefs.setMotivLang(
+                this,
+                when (id) {
+                    R.id.rb_mlang_en -> "en"
+                    R.id.rb_mlang_ar -> "ar"
+                    else -> "widget"
+                }
+            )
+            WidgetUpdater.updateAll(this)
+        }
+
         // Language
         val rgLang = findViewById<RadioGroup>(R.id.rg_lang)
         val tags = AppCompatDelegate.getApplicationLocales().toLanguageTags()
@@ -242,10 +263,23 @@ class SettingsActivity : AppCompatActivity() {
             pickTime(Water.endMin(this)) { Water.setEndMin(this, it) }
         }
 
-        val swKeep = findViewById<MaterialSwitch>(R.id.sw_water_keepalive)
-        swKeep.isChecked = Water.keepAlive(this)
-        swKeep.setOnCheckedChangeListener { _, on ->
-            Water.setKeepAlive(this, on)
+        val rgKeep = findViewById<RadioGroup>(R.id.rg_keep)
+        rgKeep.check(
+            when (Water.keepMode(this)) {
+                "max" -> R.id.rb_keep_max
+                "off" -> R.id.rb_keep_off
+                else -> R.id.rb_keep_saver
+            }
+        )
+        rgKeep.setOnCheckedChangeListener { _, id ->
+            Water.setKeepMode(
+                this,
+                when (id) {
+                    R.id.rb_keep_max -> "max"
+                    R.id.rb_keep_off -> "off"
+                    else -> "saver"
+                }
+            )
             Water.syncService(this)
         }
 

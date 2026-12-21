@@ -317,8 +317,14 @@
     <string name="health_exact">Exact alarms allowed</string>
     <string name="health_vivo">vivo only (can\'t be checked by the app): Autostart ON, High background power use ALLOWED, app LOCKED in recent apps</string>
 
-    <string name="water_keepalive">Keep reminders alive (recommended on vivo)</string>
-    <string name="water_keepalive_note">Plays a silent sound in the background so vivo never freezes the app. You hear nothing; it uses a little more battery.</string>
+    <string name="water_keepalive">Keep reminders alive (vivo)</string>
+    <string name="water_keepalive_note">Battery saver: the app wakes for 2 seconds every 5 minutes. Maximum reliability: silent sound all the time (more battery). Try Battery saver first; if a reminder is missed, choose Maximum reliability.</string>
+
+    <string name="keep_saver">Battery saver (recommended)</string>
+    <string name="keep_max">Maximum reliability (more battery)</string>
+    <string name="keep_off">Off</string>
+    <string name="motiv_lang">MOTIVATION LANGUAGE</string>
+    <string name="motiv_lang_widget">Same as the widget</string>
 
     <string-array name="motivation">
         <item>Keep Going! %1$s KG Is The Goal!</item>

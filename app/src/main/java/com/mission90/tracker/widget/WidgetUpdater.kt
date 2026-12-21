@@ -113,7 +113,7 @@ object WidgetUpdater {
             v.setViewVisibility(R.id.w_header, vis(o.header))
             v.setTextViewText(
                 R.id.w_title,
-                if (s.goalReached) ctx.getString(R.string.widget_title_goal) else ctx.getString(R.string.title_fmt, target)
+                if (s.goalReached) ctx.getString(R.string.widget_title_goal) else missionTitle(target)
             )
             v.setTextViewText(R.id.w_l1, ctx.getString(R.string.w_lbl_current))
             v.setTextViewText(R.id.w_l2, ctx.getString(R.string.w_lbl_lost))
@@ -166,7 +166,18 @@ object WidgetUpdater {
         return v
     }
 
-    private fun motivations(ctx: Context, s: Stats): List<String> {
+    /** Always "🏆 MISSION 90" in English, whatever the app or widget language. */
+    fun missionTitle(target: String) = "🏆 MISSION $target"
+
+    private fun motivations(widgetCtx: Context, s: Stats): List<String> {
+        val ctx = when (val l = Prefs.motivLang(widgetCtx)) {
+            "en", "ar" -> {
+                val cfg = Configuration(widgetCtx.resources.configuration)
+                cfg.setLocale(Locale(l))
+                widgetCtx.createConfigurationContext(cfg)
+            }
+            else -> widgetCtx
+        }
         if (s.goalReached) return listOf(ctx.getString(R.string.goal_short))
         val target = Fmt.kgShort(s.targetCenti)
         return ctx.resources.getStringArray(R.array.motivation)

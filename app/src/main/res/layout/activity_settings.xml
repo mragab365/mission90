@@ -116,12 +116,18 @@
                 <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                     android:text="@string/water_hours_note"
                     android:textColor="@color/text_secondary" android:textSize="12sp" />
-                <com.google.android.material.materialswitch.MaterialSwitch
-                    android:id="@+id/sw_water_keepalive"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
+                <TextView style="@style/M90.Label" android:layout_width="wrap_content"
+                    android:layout_height="wrap_content" android:layout_marginTop="10dp"
                     android:text="@string/water_keepalive" />
+                <RadioGroup android:id="@+id/rg_keep" android:layout_width="match_parent"
+                    android:layout_height="wrap_content">
+                    <com.google.android.material.radiobutton.MaterialRadioButton android:id="@+id/rb_keep_saver"
+                        android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/keep_saver" />
+                    <com.google.android.material.radiobutton.MaterialRadioButton android:id="@+id/rb_keep_max"
+                        android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/keep_max" />
+                    <com.google.android.material.radiobutton.MaterialRadioButton android:id="@+id/rb_keep_off"
+                        android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/keep_off" />
+                </RadioGroup>
                 <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                     android:text="@string/water_keepalive_note"
                     android:textColor="@color/text_secondary" android:textSize="12sp" />
@@ -303,6 +309,18 @@
                     <com.google.android.material.radiobutton.MaterialRadioButton android:id="@+id/rb_wlang_en"
                         android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/lang_en" />
                     <com.google.android.material.radiobutton.MaterialRadioButton android:id="@+id/rb_wlang_ar"
+                        android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/lang_ar" />
+                </RadioGroup>
+                <TextView style="@style/M90.Section" android:layout_width="wrap_content"
+                    android:layout_height="wrap_content" android:layout_marginTop="16dp"
+                    android:text="@string/motiv_lang" />
+                <RadioGroup android:id="@+id/rg_mlang" android:layout_width="match_parent"
+                    android:layout_height="wrap_content">
+                    <com.google.android.material.radiobutton.MaterialRadioButton android:id="@+id/rb_mlang_widget"
+                        android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/motiv_lang_widget" />
+                    <com.google.android.material.radiobutton.MaterialRadioButton android:id="@+id/rb_mlang_en"
+                        android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/lang_en" />
+                    <com.google.android.material.radiobutton.MaterialRadioButton android:id="@+id/rb_mlang_ar"
                         android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/lang_ar" />
                 </RadioGroup>
                 <TextView style="@style/M90.Section" android:layout_width="wrap_content"

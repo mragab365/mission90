@@ -49,7 +49,7 @@ class WaterService : Service(), TextToSpeech.OnInitListener {
     private var silent: AudioTrack? = null
 
     private fun updateKeepAlive() {
-        val want = Water.enabled(this) && Water.keepAlive(this)
+        val want = Water.enabled(this) && Water.keepMode(this) == "max"
         if (want && silent == null) {
             try {
                 val rate = 8000
@@ -85,6 +85,46 @@ class WaterService : Service(), TextToSpeech.OnInitListener {
         }
     }
 
+    /**
+     * Battery saver: a 2-second silent sound at every 5-minute wake-up. vivo sees recent activity and
+     * does not freeze the app, but the phone sleeps normally in between.
+     */
+    private fun pulse() {
+        if (!Water.enabled(this) || Water.keepMode(this) != "saver" || silent != null) return
+        val pm = getSystemService(PowerManager::class.java)
+        val wl = pm?.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "Mission90:pulse")
+        wl?.acquire(6_000L)
+        try {
+            val rate = 8000
+            val n = rate * 2 // 2 seconds of silence
+            val track = AudioTrack.Builder()
+                .setAudioAttributes(
+                    AudioAttributes.Builder()
+                        .setUsage(AudioAttributes.USAGE_MEDIA)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+                        .build()
+                )
+                .setAudioFormat(
+                    AudioFormat.Builder()
+                        .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+                        .setSampleRate(rate)
+                        .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
+                        .build()
+                )
+                .setTransferMode(AudioTrack.MODE_STATIC)
+                .setBufferSizeInBytes(n * 2)
+                .build()
+            track.write(ShortArray(n), 0, n)
+            track.play()
+            handler.postDelayed({
+                try { track.stop() } catch (e: Exception) {}
+                track.release()
+            }, 2_500L)
+        } catch (e: Exception) {
+            // ignore: the heartbeat alarm itself still wakes the app
+        }
+    }
+
     private fun stopKeepAlive() {
         silent?.let {
             try { it.stop() } catch (e: Exception) {}
@@ -103,9 +143,11 @@ class WaterService : Service(), TextToSpeech.OnInitListener {
             if (watchdogRuns % 20 == 0 && Water.enabled(this@WaterService) && Water.nextAt(this@WaterService) > 0) {
                 Water.arm(this@WaterService, Water.nextAt(this@WaterService))
             }
-            handler.postDelayed(this, WATCHDOG_MS)
+            handler.postDelayed(this, watchdogMs())
         }
     }
+
+    private fun watchdogMs(): Long = if (silent != null) WATCHDOG_MS else WATCHDOG_SAVER_MS
 
     private fun repeatMs(): Long = Water.repeatSec(this) * 1000L
 
@@ -130,6 +172,7 @@ class WaterService : Service(), TextToSpeech.OnInitListener {
         when (intent?.action) {
             Water.ACTION_FIRE -> Water.handleDue(this, "alarm")
             Water.ACTION_HEARTBEAT -> {
+                pulse()
                 Water.handleDue(this, "heartbeat")
                 val due = Water.nextAt(this)
                 if (Water.enabled(this) && due > 0) Water.arm(this, due)
@@ -147,7 +190,7 @@ class WaterService : Service(), TextToSpeech.OnInitListener {
         updateKeepAlive()
         Water.armHeartbeat(this)
         handler.removeCallbacks(watchdog)
-        handler.postDelayed(watchdog, WATCHDOG_MS)
+        handler.postDelayed(watchdog, watchdogMs())
 
         if (!Water.enabled(this) && !Water.pending(this)) {
             stopSelf()
@@ -254,6 +297,7 @@ class WaterService : Service(), TextToSpeech.OnInitListener {
     companion object {
         private const val EN_TEXT = "Time to drink water. Please drink a glass of water now."
         private const val WATCHDOG_MS = 15_000L
+        private const val WATCHDOG_SAVER_MS = 60_000L
         private const val WAKE_MAX_MS = 4 * 60 * 60 * 1000L
     }
 }
