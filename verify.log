@@ -1,0 +1,52 @@
+== dist/Mission90-debug.apk
+-rw-r--r-- 1 runner runner 6022075 Dec 22 05:08 dist/Mission90-debug.apk
+Verifies
+Verified using v1 scheme (JAR signing): false
+Verified using v2 scheme (APK Signature Scheme v2): true
+Verified using v3 scheme (APK Signature Scheme v3): true
+Verified using v3.1 scheme (APK Signature Scheme v3.1): false
+Verified using v3.2 scheme (APK Signature Scheme v3.2): false
+Verified using v4 scheme (APK Signature Scheme v4): false
+Verified for SourceStamp: false
+Number of signers: 1
+V3.0 Signer: certificate DN: CN=Mission 90, O=Mission 90, C=EG
+V3.0 Signer: certificate SHA-256 digest: ee4828253e7d381744f5950293f79295c94a17af238a0941e1cc4ac7612e0529
+V3.0 Signer: certificate SHA-1 digest: 753d252f6010513a1bdcf698c63df4a7c424df8f
+V3.0 Signer: certificate MD5 digest: e4785169a92560c4adb238d970002c99
+V3.0 Signer: key algorithm: RSA
+V3.0 Signer: key size (bits): 2048
+V3.0 Signer: public key SHA-256 digest: da19157fbe124374b02d8e8b3eda96cc6025a8785f3155ec792edeb7c941a2b5
+V3.0 Signer: public key SHA-1 digest: 9d5729356a5a4ca6832f33c9ab1e662b515533a1
+V3.0 Signer: public key MD5 digest: 93602688aa53aae6746e889b16324cb7
+package: name='com.mission90.tracker' versionCode='12' versionName='1.6.1' platformBuildVersionName='15' platformBuildVersionCode='35' compileSdkVersion='35' compileSdkVersionCodename='15'
+targetSdkVersion:'34'
+application-label:'Mission 90'
+            A: http://schemas.android.com/apk/res/android:name(0x01010003)="com.mission90.tracker.widget.Mission90Widget" (Raw: "com.mission90.tracker.widget.Mission90Widget")
+                    A: http://schemas.android.com/apk/res/android:name(0x01010003)="android.appwidget.action.APPWIDGET_UPDATE" (Raw: "android.appwidget.action.APPWIDGET_UPDATE")
+                A: http://schemas.android.com/apk/res/android:name(0x01010003)="android.appwidget.provider" (Raw: "android.appwidget.provider")
+== dist/Mission90-release.apk
+-rw-r--r-- 1 runner runner 4942541 Dec 22 05:08 dist/Mission90-release.apk
+Verifies
+Verified using v1 scheme (JAR signing): false
+Verified using v2 scheme (APK Signature Scheme v2): true
+Verified using v3 scheme (APK Signature Scheme v3): true
+Verified using v3.1 scheme (APK Signature Scheme v3.1): false
+Verified using v3.2 scheme (APK Signature Scheme v3.2): false
+Verified using v4 scheme (APK Signature Scheme v4): false
+Verified for SourceStamp: false
+Number of signers: 1
+V3.0 Signer: certificate DN: CN=Mission 90, O=Mission 90, C=EG
+V3.0 Signer: certificate SHA-256 digest: ee4828253e7d381744f5950293f79295c94a17af238a0941e1cc4ac7612e0529
+V3.0 Signer: certificate SHA-1 digest: 753d252f6010513a1bdcf698c63df4a7c424df8f
+V3.0 Signer: certificate MD5 digest: e4785169a92560c4adb238d970002c99
+V3.0 Signer: key algorithm: RSA
+V3.0 Signer: key size (bits): 2048
+V3.0 Signer: public key SHA-256 digest: da19157fbe124374b02d8e8b3eda96cc6025a8785f3155ec792edeb7c941a2b5
+V3.0 Signer: public key SHA-1 digest: 9d5729356a5a4ca6832f33c9ab1e662b515533a1
+V3.0 Signer: public key MD5 digest: 93602688aa53aae6746e889b16324cb7
+package: name='com.mission90.tracker' versionCode='12' versionName='1.6.1' platformBuildVersionName='15' platformBuildVersionCode='35' compileSdkVersion='35' compileSdkVersionCodename='15'
+targetSdkVersion:'34'
+application-label:'Mission 90'
+            A: http://schemas.android.com/apk/res/android:name(0x01010003)="com.mission90.tracker.widget.Mission90Widget" (Raw: "com.mission90.tracker.widget.Mission90Widget")
+                    A: http://schemas.android.com/apk/res/android:name(0x01010003)="android.appwidget.action.APPWIDGET_UPDATE" (Raw: "android.appwidget.action.APPWIDGET_UPDATE")
+                A: http://schemas.android.com/apk/res/android:name(0x01010003)="android.appwidget.provider" (Raw: "android.appwidget.provider")
