@@ -1,0 +1,59 @@
+Performing Streamed Install
+Success
+
+===== B: every 13 min, kill process=no, screen off, deep sleep =====
+Planned in 716s (device time 05:11:04)
+Unable to go deep idle; stopped at INACTIVE
+Deep sleep state: INACTIVE  screen: mWakefulness=Asleep
+First 'Rang' line: Rang 05:23 via alarm
+Reminder notification showing: 1
+--- reminder log ---
+    <string name="log">22/12  Planned 05:36 (every 13 min)&#10;22/12  Rang 05:23 via alarm&#10;22/12  System event: BOOT_COMPLETED&#10;22/12  Service started&#10;22/12  Planned 05:23 (every 13 min)&#10;22/12  App process started</string>
+    <boolean name="pending" value="true" />
+    <int name="start" value="0" />
+    <int name="interval" value="13" />
+    <int name="end" value="0" />
+    <boolean name="enabled" value="true" />
+    <int name="repeat_sec" value="5" />
+</map>
+RESULT B: PASS (Rang 05:23 via alarm)
+
+===== D: every 7 min, kill process=freeze, screen off, deep sleep =====
+Planned in 384s (device time 05:24:36)
+Freezing app process 7719 (like vivo background freeze)
+Unable to go deep idle; stopped at INACTIVE
+Deep sleep state: INACTIVE  screen: mWakefulness=Asleep
+First 'Rang' line: Rang 05:31 via heartbeat
+Reminder notification showing: 1
+--- reminder log ---
+    <string name="log">22/12  Planned 05:38 (every 7 min)&#10;22/12  Rang 05:31 via heartbeat&#10;22/12  Service started&#10;22/12  App process started&#10;22/12  Service started&#10;22/12  Planned 05:31 (every 7 min)&#10;22/12  App process started</string>
+    <boolean name="pending" value="true" />
+    <int name="start" value="0" />
+    <int name="interval" value="7" />
+    <int name="end" value="0" />
+    <boolean name="enabled" value="true" />
+    <int name="repeat_sec" value="5" />
+</map>
+RESULT D: PASS (Rang 05:31 via heartbeat)
+
+===== E: every 25 min, kill process=yes, screen off, deep sleep =====
+Planned in 1465s (device time 05:32:35)
+Killing app process 8265 (like vivo / low memory)
+Unable to go deep idle; stopped at INACTIVE
+Deep sleep state: INACTIVE  screen: mWakefulness=Asleep
+First 'Rang' line: Rang 05:57 via alarm
+Reminder notification showing: 1
+--- reminder log ---
+    <string name="log">22/12  Planned 06:22 (every 25 min)&#10;22/12  Rang 05:57 via alarm&#10;22/12  Service restarted by Android&#10;22/12  Service started&#10;22/12  App process started&#10;22/12  Service started&#10;22/12  Planned 05:57 (every 25 min)&#10;22/12  App process started</string>
+    <boolean name="pending" value="true" />
+    <int name="start" value="0" />
+    <int name="interval" value="25" />
+    <int name="end" value="0" />
+    <boolean name="enabled" value="true" />
+    <int name="repeat_sec" value="5" />
+</map>
+RESULT E: PASS (Rang 05:57 via alarm)
+
+===== C: what a FORCE STOP does (vivo 'clean all' can do this) =====
+Water alarms before force stop: 5
+Water alarms after force stop:  3  (0 = Android cancelled them; nothing can ring until the app is opened)
