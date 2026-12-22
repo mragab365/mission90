@@ -160,9 +160,17 @@ object Water {
             am.cancel(heartbeatPI(ctx))
             return
         }
-        val at = System.currentTimeMillis() + (if (keepMode(ctx) == "saver") HEARTBEAT_SAVER_MS else HEARTBEAT_MS)
+        val saver = keepMode(ctx) == "saver"
+        val at = System.currentTimeMillis() + (if (saver) HEARTBEAT_SAVER_MS else HEARTBEAT_MS)
         try {
-            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || am.canScheduleExactAlarms()) {
+            val exact = Build.VERSION.SDK_INT < Build.VERSION_CODES.S || am.canScheduleExactAlarms()
+            if (exact && saver) {
+                // Battery saver: wake like a real alarm app (alarm-clock alarm, never delayed by deep sleep).
+                val show = PendingIntent.getActivity(
+                    ctx, 207, Intent(ctx, SettingsActivity::class.java), PendingIntent.FLAG_IMMUTABLE
+                )
+                am.setAlarmClock(AlarmManager.AlarmClockInfo(at, show), heartbeatPI(ctx))
+            } else if (exact) {
                 am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, heartbeatPI(ctx))
             } else {
                 am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, heartbeatPI(ctx))
